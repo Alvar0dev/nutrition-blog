@@ -47,6 +47,7 @@ const firebaseConfig = {
 ```
 
 6. Guarda estos 6 valores (los necesitarás en el **Paso 5**) y pulsa **Ir a la consola**.
+   *(Nota: un `appId` aislado no basta para inicializar el cliente porque `isFirebaseConfigComplete()` exige las claves completas del bloque `firebaseConfig`. Además, si dejaste Google Analytics activado al crear el proyecto, Firebase incluirá un séptimo campo opcional `measurementId`; **se omite deliberadamente** en `.env` porque este portal solo utiliza `firebase/auth`, evitando cargar telemetría adicional o afectar el rendimiento).*
 
 *(Si en cualquier momento necesitas volver a ver estas claves, entra en **Configuración del proyecto** mediante el icono de engranaje en el menú izquierdo → pestaña **General** → sección **Tus apps**).*
 
@@ -102,9 +103,11 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
 | `apiKey` | `PUBLIC_FIREBASE_API_KEY` | Identificador público del proyecto web |
 | `authDomain` | `PUBLIC_FIREBASE_AUTH_DOMAIN` | Dominio OAuth para popups de Google |
 | `projectId` | `PUBLIC_FIREBASE_PROJECT_ID` | Identificador único del proyecto |
-| `storageBucket` | `PUBLIC_FIREBASE_STORAGE_BUCKET` | Bucket de almacenamiento asociado |
+| `storageBucket` | `PUBLIC_FIREBASE_STORAGE_BUCKET` | Bucket de almacenamiento asociado (en proyectos nuevos usa el formato `*.firebasestorage.app`) |
 | `messagingSenderId` | `PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | ID de mensajería del proyecto |
 | `appId` | `PUBLIC_FIREBASE_APP_ID` | Identificador de la app web registrada |
+
+*(Si tu bloque `firebaseConfig` incluye `measurementId`, no hace falta copiarlo a `.env`: el portal prescinde de Firebase Analytics para conservar 0 sobrecarga de tracking y mantener Lighthouse en 100/100).*
 
 ### 5.2. Crear `.env` y probar en local
 
@@ -113,12 +116,12 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
    cp .env.example .env
    ```
    *(En Windows PowerShell: `Copy-Item .env.example .env`)*
-2. Abre `.env` y sustituye los valores de ejemplo por los 6 valores reales del **Paso 2** (sin comillas ni espacios extra).
+2. Abre `.env` y sustituye los valores de ejemplo por los 6 valores reales del **Paso 2** (sin comillas ni espacios extra). Verifica que Git sigue ignorando el archivo con `git check-ignore -v .env` y que `git status` permanece limpio.
 3. Arranca el servidor de desarrollo o genera el build de previsualización:
    ```bash
    npm run dev
    ```
-   *(Nota: Astro incrusta las variables `PUBLIC_*` durante el build estático. Si editas `.env` mientras `npm run dev` está abierto, reinicia el servidor; si usas `npm run preview`, ejecuta antes `npm run build`).*
+   *(Nota: Astro incrusta las variables `PUBLIC_*` durante el build estático. Si editas `.env` mientras `npm run dev` está abierto, reinicia el servidor; si usas `npm run preview` o deseas confirmar en estático que `dist/login/index.html` pasa a mostrar `Comprobando sesión...` sin el aviso pendiente, ejecuta antes `npm run build` y lee el HTML en UTF-8 para evitar falsos negativos de codificación con tildes en Windows PowerShell 5.1).*
 4. Abre `http://localhost:4321/login` en tu navegador:
    - El aviso de *"Configuración de Firebase pendiente (.env)"* habrá desaparecido.
    - Prueba el acceso con el usuario creado en el **Paso 4.2** y con el botón **Continuar con Google**.

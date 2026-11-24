@@ -359,15 +359,14 @@ Todas las anomalías visuales, de navegación, de accesibilidad por teclado y de
 - **Políticas CDN:** Cabeceras multi-proveedor configuradas en `public/_headers` (Cloudflare Pages) y `vercel.json` (Vercel) para caché inmutable en `/_astro/*` (1 año) y revalidación inmediata en HTML y sitemap.
 
 ### 4.2. Plan de Continuación para Mañana (TODOs Prioritarios)
-1. **TODO 1 — Identidad y Perfiles Sociales Oficiales (Paso 1):**
+1. **TODO 1 — Verificación Interactiva en Vivo del Portal de Clientes (Cierre Paso 3 — `v1.3.0`):**
+   - *Estado:* Código implementado en `v1.3.0` (`src/lib/firebase.js`, `src/lib/authHelpers.js`, `AuthIsland.jsx`, `login.astro`, `.env.example`, `tests/auth.test.js`), guía paso a paso en [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md) y archivo `.env` local configurado (ignorado por `.gitignore`) con compilación y aislamiento de 0 KB en las 20 rutas públicas verificados.
+   - *Acción:* Confirmar en Firebase Console la activación de los proveedores Email/Password y Google (y `localhost` en *Authorized domains*), ejecutar `npm run dev` y probar inicio/cierre de sesión real en `http://localhost:4321/login`.
+2. **TODO 2 — Identidad y Perfiles Sociales Oficiales (Paso 1):**
    - *Dependencia:* Handles/URLs oficiales de Instagram y LinkedIn de Álvaro Aguilar.
    - *Acción:* Actualizar los enlaces de `src/components/Footer.astro` con atributos de accesibilidad `aria-label` descriptivos y sincronizar el array `sameAs` del grafo JSON-LD en `src/components/BaseHead.astro`.
-2. **TODO 2 — Activación de Credenciales Firebase en Portal de Clientes (Cierre Paso 3 — `v1.3.0`):**
-   - *Estado:* Código implementado en `v1.3.0` (`src/lib/firebase.js`, `src/lib/authHelpers.js`, `AuthIsland.jsx`, `login.astro`, `.env.example`, `tests/auth.test.js`) con aislamiento verificado (0 KB de Firebase en las 20 rutas restantes) y guía paso a paso en [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md).
-   - *Dependencia pendiente:* Creación gratuita del proyecto en Firebase Console (Plan Spark) con sus credenciales en `.env` y prueba interactiva en navegador estándar.
-   - *Acción:* Seguir [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md), copiar `.env.example` a `.env`, configurar `PUBLIC_FIREBASE_*` y verificar inicio/cierre de sesión Email/Google en vivo.
 3. **TODO 3 — Despliegue en Producción y Validación de Dominio (Paso 4.2):**
    - *Dependencia:* Elección de plataforma definitiva (Cloudflare Pages o Vercel) y acceso DNS a `nutricionalcoach.com`.
-   - *Acción:* Vincular el repositorio a la plataforma de hosting, validar que `dist/_headers` o `vercel.json` apliquen las reglas de caché inmutable, configurar los registros CNAME/A, verificar el certificado SSL/TLS y ejecutar la auditoría Lighthouse final en producción real sobre la URL pública.
+   - *Acción:* Vincular el repositorio a la plataforma de hosting, cargar las 6 variables `PUBLIC_FIREBASE_*`, autorizar el dominio público y de preview en Firebase Console, validar que `dist/_headers` o `vercel.json` apliquen las reglas de caché inmutable, configurar los registros CNAME/A, verificar el certificado SSL/TLS y ejecutar la auditoría Lighthouse final en producción real sobre la URL pública.
 
 *(Para más detalles técnicos de planificación, consultar [`POST_PRODUCTION_ROADMAP.md`](POST_PRODUCTION_ROADMAP.md) y [`PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)).*

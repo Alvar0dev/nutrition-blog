@@ -71,27 +71,28 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
   - *Testabilidad sin DOM:* El repositorio no disponía de suite de pruebas ni `jsdom` para verificar validaciones, placeholders de configuración y mapeo de códigos Firebase.
   - *Higiene y seguridad:* `.gitignore` no cubría `.env`, los avatares de OAuth (`photoURL`) requerían validación de protocolo y npm 12 bloqueó scripts `postinstall` heredados de subdependencias.
   - *Aprovisionamiento gratuito y restricciones operativas:* El portal utiliza únicamente Email/Contraseña y Google para mantenerse dentro de la capa gratuita **Spark** (hasta 50.000 MAU/mes sin tarjeta de crédito), evitando flujos SMS (plan Blaze) o *Email link* sin contraseña (limitado a 5 correos/día en Spark). Como guía operativa reproducible se creó [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md), documentando el alta gratuita, la lista blanca de *Authorized domains* y la necesidad de recompilar al modificar variables `PUBLIC_FIREBASE_*`.
-- **Cómo se resolvió:** Se encapsuló `getFirebaseAuth()` en `src/lib/firebase.js` con guardia estricta `typeof window === 'undefined'`, detección de valores plantilla (`isFirebaseConfigComplete`) y bloque `try/catch` tolerante a fallos; se desacoplaron las reglas puras en `src/lib/authHelpers.js` (`validateLoginInput`, `getAuthErrorMessage` con `Object.hasOwn`) cubiertas con `tests/auth.test.js` (`node --test`); se implementó `AuthIsland.jsx` exclusivamente en `/login` (`noindex`) con degradación elegante si falta `.env` y saneamiento `https://` en `photoURL`; y se protegió `.env`/`.env.*` en `.gitignore` dejando `AuthPlaceholder.jsx` estático (0 KB JS) en `/contacto`.
+  - *Activación de `.env` local y detalles del bloque `firebaseConfig`:* Al configurar `.env` con las credenciales reales se comprobó que `appId` aislado no basta para superar `isFirebaseConfigComplete()`, que los proyectos nuevos emiten `storageBucket` bajo el dominio `*.firebasestorage.app` (actualizado también en `.env.example`), que conviene omitir el campo opcional `measurementId` para evitar cargar Firebase Analytics y mantener cero sobrecarga de tracking, y que en Windows PowerShell 5.1 la lectura de `dist/login/index.html` requiere UTF-8 explícito al verificar cadenas acentuadas (`Comprobando sesión...`).
+- **Cómo se resolvió:** Se encapsuló `getFirebaseAuth()` en `src/lib/firebase.js` con guardia estricta `typeof window === 'undefined'`, detección de valores plantilla (`isFirebaseConfigComplete`) y bloque `try/catch` tolerante a fallos; se desacoplaron las reglas puras en `src/lib/authHelpers.js` (`validateLoginInput`, `getAuthErrorMessage` con `Object.hasOwn`) cubiertas con `tests/auth.test.js` (`node --test`); se implementó `AuthIsland.jsx` exclusivamente en `/login` (`noindex`) con degradación elegante si falta `.env` y saneamiento `https://` en `photoURL`; se protegió `.env`/`.env.*` en `.gitignore` (verificado con `git check-ignore -v .env`) y tras activar `.env` local se verificó en `npm run build` la transición SSR de `/login` a `Comprobando sesión...` preservando `AuthPlaceholder.jsx` estático (0 KB JS) en `/contacto` y **0 referencias** a Firebase en las 20 rutas públicas.
 
 ---
 
 ## 3. Próximos Pasos (Backlog para Continuar Mañana)
 
-Con la versión **`v1.3.0`** compilando limpiamente sus **21 páginas estáticas**, `npm run lint` sin errores, `4/4` pruebas unitarias en verde y el aislamiento de Firebase Auth verificado en `dist/`, el plan de trabajo para continuar mañana se estructura en tres acciones:
+Con la versión **`v1.3.0`** compilando limpiamente sus **21 páginas estáticas**, `npm run lint` sin errores, `4/4` pruebas unitarias en verde, `.env` local configurado sin seguimiento en Git y el aislamiento de Firebase Auth verificado en `dist/`, el plan de trabajo para continuar mañana se estructura en tres acciones:
 
-1. **TODO 1 — Configuración de Perfiles Sociales Oficiales y Marcado Schema.org (Paso 1):**
+1. **TODO 1 — Verificación Interactiva en Vivo del Portal `/login` (Cierre operativo de Paso 3):**
+   - **Objetivo:** Completar la validación interactiva de inicio y cierre de sesión con el proyecto Firebase ya enlazado en `.env`.
+   - **Estado:** Código (`v1.3.0`), tutorial ([`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md)) y `.env` local configurados y validados en compilación estática (`dist/login/index.html` renderiza `Comprobando sesión...` sin aviso de configuración pendiente y las 20 rutas públicas mantienen 0 KB de Firebase).
+   - **Acción inmediata:** Verificar en Firebase Console que los proveedores Email/Password y Google están habilitados y que `localhost` está en *Authorized domains*, arrancar `npm run dev` y probar login con Email, login con Google y cierre de sesión en `http://localhost:4321/login`.
+
+2. **TODO 2 — Configuración de Perfiles Sociales Oficiales y Marcado Schema.org (Paso 1):**
    - **Objetivo:** Reemplazar las URLs de marcador de posición de Instagram y LinkedIn en `src/components/Footer.astro` y sincronizar el grafo Schema.org (`sameAs`) en `src/components/BaseHead.astro`.
    - **Estado:** Bloqueado únicamente a la espera de los enlaces definitivos de Álvaro Aguilar.
    - **Acción inmediata:** Insertar los enlaces con `aria-label` descriptivos y verificar con el validador de Schema.org.
 
-2. **TODO 2 — Activación y Prueba Real de Credenciales Firebase en `.env` (Cierre operativo de Paso 3):**
-   - **Objetivo:** Conectar el portal `/login` ya implementado con un proyecto real gratuito (**Plan Spark**) en Firebase Authentication y completar la verificación interactiva en navegador estándar.
-   - **Estado:** Código (`v1.3.0`) y tutorial paso a paso ([`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md)) completados; pendiente de alta del proyecto en Firebase Console y creación de `.env` local.
-   - **Acción inmediata:** Seguir [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md) para copiar `.env.example` a `.env` con las credenciales reales, habilitar Email/Password y Google en Firebase Console (autorizando el dominio de producción) y probar inicio/cierre de sesión en vivo.
-
 3. **TODO 3 — Despliegue en Producción y Validación de Dominio (Paso 4.2):**
    - **Objetivo:** Publicar la plataforma en la CDN global definitiva (Cloudflare Pages o Vercel) y vincular el dominio `nutricionalcoach.com`.
-   - **Estado:** Listo para conectar (cabeceras `public/_headers`, `vercel.json` y variables `PUBLIC_FIREBASE_*` preparadas).
-   - **Acción inmediata:** Conectar el repositorio de GitHub a la plataforma, cargar las variables de entorno `PUBLIC_FIREBASE_*` en el panel del hosting, configurar registros DNS (CNAME/A), activar SSL/TLS automático y HTTP/3, y verificar en vivo la auditoría Lighthouse sobre `https://nutricionalcoach.com`.
+   - **Estado:** Listo para conectar (cabeceras `public/_headers`, `vercel.json` y las 6 variables `PUBLIC_FIREBASE_*` validadas en local).
+   - **Acción inmediata:** Conectar el repositorio de GitHub a la plataforma, cargar las 6 variables `PUBLIC_FIREBASE_*` en el panel del hosting, añadir `nutricionalcoach.com` y el subdominio de preview a *Authorized domains* en Firebase Console, configurar registros DNS (CNAME/A), activar SSL/TLS automático y HTTP/3, y verificar en vivo la auditoría Lighthouse sobre `https://nutricionalcoach.com`.
 
 *(Para el detalle técnico paso a paso de cada una de estas tareas, consultar [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)).*
