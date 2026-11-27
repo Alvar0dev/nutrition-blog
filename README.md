@@ -50,6 +50,7 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 ```text
 nutrition-blog/
 ├── .env.example                     # Plantilla de variables públicas PUBLIC_FIREBASE_*
+├── plan.md                          # Guía rápida de continuación y tareas pendientes de Fase 2
 ├── astro.config.mjs                 # Configuración de Astro 7, React y dominios de imágenes
 ├── tailwind.config.js               # Tema visual (colores corporativos y familias tipográficas)
 ├── postcss.config.js                # Pipeline PostCSS (Tailwind CSS + Autoprefixer)
@@ -111,4 +112,4 @@ Resultados medidos sobre el build de producción (`dist/`):
 | `/contacto` | **100** | **100** | `0.2 s` | `0.4 s` | `0 ms` | `0.005` |
 | `/servicios` | **100** | **100** | `0.2 s` | `0.4 s` | `0 ms` | `0.001` |
 
-Para ver el detalle completo de compresión de imágenes consulta [`docs/PERFORMANCE_AUDIT.md`](docs/PERFORMANCE_AUDIT.md), el informe de calidad y maquetación en [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md), la hoja de ruta en [`docs/POST_PRODUCTION_ROADMAP.md`](docs/POST_PRODUCTION_ROADMAP.md), el plan operativo de trabajo en [`docs/PLAN_FASE_2_EJECUCION.md`](docs/PLAN_FASE_2_EJECUCION.md) y el historial de versiones en [`CHANGELOG.md`](CHANGELOG.md).
+Para ver el detalle completo de compresión de imágenes consulta [`docs/PERFORMANCE_AUDIT.md`](docs/PERFORMANCE_AUDIT.md), el informe de calidad y maquetación en [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md), la hoja de ruta en [`docs/POST_PRODUCTION_ROADMAP.md`](docs/POST_PRODUCTION_ROADMAP.md), el plan operativo de trabajo en [`docs/PLAN_FASE_2_EJECUCION.md`](docs/PLAN_FASE_2_EJECUCION.md), la guía rápida de continuación en [`plan.md`](plan.md) y el historial de versiones en [`CHANGELOG.md`](CHANGELOG.md).

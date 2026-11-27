@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado e implementado (`v1.3.0`)
+- **Estado:** Aceptado e implementado (`v1.3.2`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-11-17
+- **Última revisión:** 2026-11-27
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -129,21 +129,28 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   6. Se introdujo validación reactiva con mensaje explicativo y banner accesible `role="alert"` en `ContactForm.jsx`.
   7. Se normalizó la jerarquía tipográfica secuencial `H1` → `H2` → `H3` para navegación de lectores de pantalla y rastreo semántico SEO.
 
-### 4.10. Integración de Firebase Auth, seguridad SSR y pruebas unitarias sin DOM (`v1.3.0`)
-- **Problema:** Integrar `firebase/auth` en un sitio estático Astro 7 presenta cuatro riesgos técnicos inmediatos:
+### 4.10. Integración de Firebase Auth, seguridad SSR y validación en vivo (`v1.3.0` → `v1.3.1`)
+- **Problema:** Integrar `firebase/auth` en un sitio estático Astro 7 presenta cinco riesgos técnicos y operativos inmediatos:
   1. **Ejecución en compilación (SSR/SSG):** Incluso las islas marcadas con `client:load` se pre-renderizan en Node.js durante `npm run build`, y Vite incrusta las variables `PUBLIC_*` estáticamente en tiempo de compilación. Llamar a `initializeApp()` o `getAuth()` en el nivel superior del módulo sin credenciales válidas o sin guardia de navegador provocaría fallos en build o discrepancias de hidratación (*hydration mismatch*) en el cliente.
-  2. **Entornos sin credenciales `.env`:** Mientras el proyecto de Firebase en Google Cloud está pendiente de aprovisionamiento, la página `/login` no debía renderizar una pantalla en blanco ni arrojar excepciones no controladas al intentar probar el formulario.
+  2. **Entornos sin credenciales `.env` o con Authentication sin inicializar:** Antes de aprovisionar `.env`, `/login` no debía romperse ni quedar en blanco; y una vez creado el proyecto web en Firebase Console, si aún no se ha pulsado *Authentication → Comenzar*, la API Identity Toolkit responde HTTP `400 CONFIGURATION_NOT_FOUND`. Ese código no figura en el `SERVER_ERROR_MAP` de `@firebase/auth`, por lo que el SDK lo normaliza a `auth/configuration-not-found` y caía en el mensaje genérico de respaldo.
   3. **Testabilidad sin dependencias externas:** El proyecto no contaba con suite de pruebas ni librería de DOM simulado (`jsdom`), dificultando validar reglas de negocio de autenticación (validación de correo/contraseña, detección de marcadores de plantilla y traducción de errores Firebase) sin acoplarse a React.
-  4. **Seguridad de credenciales, avatares y dependencias:** `.gitignore` no excluía `.env` por defecto; el campo `photoURL` devuelto por proveedores externos requiere validación de esquema; y npm 12 bloqueó scripts `postinstall` heredados (`@firebase/util`, `protobufjs`) por política de seguridad.
+  4. **Seguridad de credenciales, avatares y dependencias:** `.gitignore` no excluía `.env` por defecto; el campo `photoURL` devuelto por proveedores externos requiere validación de esquema; los proyectos nuevos emiten `storageBucket` con sufijo `*.firebasestorage.app` y un campo opcional `measurementId` de Google Analytics; y npm 12 bloqueó scripts `postinstall` heredados (`@firebase/util`, `protobufjs`) por política de seguridad.
+  5. **Entorno local en Windows y validación de proveedores OAuth:** Las exclusiones efímeras de puertos TCP de Hyper-V/WinNAT pueden reservar el puerto `4321` (`listen EACCES: permission denied ::1:4321`), y el endpoint heredado `v3/getProjectConfig` omite `idpConfig`, impidiendo comprobar por esa vía si el proveedor Google está habilitado.
 - **Solución:**
-  1. **Inicialización perezosa solo en navegador (`src/lib/firebase.js`):** `getFirebaseAuth()` comprueba `typeof window === 'undefined'` en primera línea, valida la configuración con `isFirebaseConfigComplete()` y envuelve `initializeApp` / `getAuth` en un bloque `try/catch` que devuelve `null` ante fallos, reutilizando instancias existentes (`getApps()`) para soportar HMR en desarrollo.
-  2. **Degradación elegante y paridad SSR/CSR (`src/components/AuthIsland.jsx`):** El estado inicial se deriva de `isFirebaseConfigured()` de forma idéntica en servidor y cliente. Si faltan credenciales en `.env`, el formulario permanece operativo para validación local junto con un aviso informativo (`role="status"`) y muestra un error controlado (`role="alert"`) al intentar autenticar contra Firebase. Además, `photoURL` exige el prefijo `https://` junto con `referrerPolicy="no-referrer"`.
-  3. **Desacoplamiento en helpers puros (`src/lib/authHelpers.js` + `tests/auth.test.js`):** Se extrajeron `isFirebaseConfigComplete`, `validateLoginInput` y `getAuthErrorMessage` (blindado con `Object.hasOwn` frente a propiedades heredadas de prototipo) a un módulo puro sin dependencias de React ni navegador, habilitando `npm test` mediante el runner nativo `node --test` (4/4 pruebas en verde en ~110 ms) con `import.meta.env ?? {}` en `firebase.js`.
-  4. **Higiene y aislamiento verificados:** Se añadieron `.env` y `.env.*` (preservando `!.env.example`) a `.gitignore`, se verificó que `firebase@13.4.0` compila y opera sin ejecutar scripts `postinstall`, y se comprobó sobre los 21 HTML de `dist/` que ni `AuthIsland` ni `firebase` aparecen fuera de `dist/login/index.html`.
+  1. **Inicialización perezosa solo en navegador (`src/lib/firebase.js`):** `getFirebaseAuth()` comprueba `typeof window === 'undefined'` en primera línea, valida la configuración con `isFirebaseConfigComplete()` y envuelve `initializeApp` / `getAuth` en un bloque `try/catch` que devuelve `null` ante fallos, reutilizando instancias existentes (`getApps()`) para soportar HMR en desarrollo. Se omitió deliberadamente `measurementId` para no añadir telemetría de Firebase Analytics y se alineó `.env.example` a `*.firebasestorage.app`.
+  2. **Degradación elegante y paridad SSR/CSR (`src/components/AuthIsland.jsx`):** El estado inicial se deriva de `isFirebaseConfigured()` de forma idéntica en servidor y cliente. Sin `.env`, el formulario muestra un aviso informativo (`role="status"`); con `.env` activo, transita limpiamente a `Comprobando sesión...` y `SESIÓN ACTIVA` tras iniciar sesión. Además, `photoURL` exige el prefijo `https://` junto con `referrerPolicy="no-referrer"`.
+  3. **Desacoplamiento en helpers puros (`src/lib/authHelpers.js` + `tests/auth.test.js`):** Se extrajeron `isFirebaseConfigComplete`, `validateLoginInput` y `getAuthErrorMessage` (blindado con `Object.hasOwn` e incorporando `'auth/configuration-not-found'`) a un módulo puro sin dependencias de React ni navegador, habilitando `npm test` mediante `node --test` (4/4 pruebas en verde) con `import.meta.env ?? {}` en `firebase.js`.
+  4. **Higiene, aislamiento y cierre en vivo verificados (`v1.3.1`):** Se añadieron `.env` y `.env.*` (preservando `!.env.example`) a `.gitignore`, se documentó la puesta en marcha gratuita en Plan Spark y la alternativa `--port 5173` en `docs/FIREBASE_TUTORIAL.md`, y se verificó en servidor local el ciclo real completo: validación local, `auth/invalid-credential`, inicio de sesión por correo/contraseña, persistencia tras recarga (`onAuthStateChanged`), cierre de sesión, apertura del handler OAuth de Google (`providerId=google.com` confirmado activo vía `v1/accounts:signInWithIdp`) y **0 cargas** de Firebase en `/` (`41` peticiones), `/blog` (`43` peticiones) y en las 20 rutas públicas de `dist/`.
+
+### 4.11. Coherencia de identidad social en pie de página, Schema.org y consolidación documental (`v1.3.2`)
+- **Problema:** `src/components/Footer.astro` conservaba enlaces genéricos de marcador de posición (`https://www.instagram.com/` y `https://www.linkedin.com/`) sin perfiles oficiales publicados, mientras `src/components/BaseHead.astro` declaraba únicamente WhatsApp en `sameAs`. Además, el backlog de Fase 2 se había duplicado en tres documentos distintos (`PLAN_FASE_2_EJECUCION.md`, `POST_PRODUCTION_ROADMAP.md` y `QA_AUDIT.md`), aumentando el riesgo de desincronización y enlaces rotos por número de línea.
+- **Solución:**
+  1. **Paridad 1:1 entre UI y JSON-LD:** Al decidir no publicar Instagram ni LinkedIn por el momento, se eliminaron ambos enlaces placeholder de `src/components/Footer.astro`, dejando exclusivamente el enlace activo de WhatsApp (`https://wa.me/34655397061`) en correspondencia exacta con `sameAs` en `src/components/BaseHead.astro` (`0` apariciones de `instagram.com`/`linkedin.com` en los 21 HTML de `dist/` y JSON-LD validado).
+  2. **Fuente única de verdad documental:** Se consolidó el seguimiento operativo de Fase 2 en `docs/PLAN_FASE_2_EJECUCION.md` y se creó `plan.md` en la raíz como guía rápida autocontenida de continuación, eliminando las listas duplicadas y referencias frágiles por línea en `docs/QA_AUDIT.md`.
 
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.3.0`)
+## 5. Métricas consolidadas del sistema (`v1.3.2`)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
@@ -153,9 +160,10 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Largest Contentful Paint (LCP)** | `0.4 s – 0.5 s` | Excelente |
 | **Total Blocking Time (TBT)** | `0 ms` (rutas estáticas) | Sin bloqueo |
 | **Cumulative Layout Shift (CLS)** | `0 – 0.015` | Sin saltos visuales |
-| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`) | Aislado |
+| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** peticiones en `/` y `/blog`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`) | Aislado y verificado en vivo |
 | **Pruebas unitarias (`npm test`)** | **4/4** (`node --test`, `0` dependencias extra) | En verde |
-| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) en `~1.6 s` | SSG de alta velocidad |
+| **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
+| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) en `~1.8 s` | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
 | **URLs públicas en Sitemap** | **19 URLs** canónicas con `lastmod` dinámico | 100% indexable |
 
