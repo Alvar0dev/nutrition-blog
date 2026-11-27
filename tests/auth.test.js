@@ -68,6 +68,7 @@ test('getAuthErrorMessage maps Firebase auth error codes to Spanish messages wit
   assert.match(getAuthErrorMessage({ code: 'auth/too-many-requests' }), /Demasiados intentos/i);
   assert.match(getAuthErrorMessage({ code: 'auth/popup-closed-by-user' }), /ventana/i);
   assert.match(getAuthErrorMessage({ code: 'auth/network-request-failed' }), /conexión/i);
+  assert.match(getAuthErrorMessage({ code: 'auth/configuration-not-found' }), /configuración de Firebase/i);
   assert.match(getAuthErrorMessage({ code: 'auth/unknown-code' }), /No se pudo completar/i);
   assert.match(getAuthErrorMessage({ code: 'toString' }), /No se pudo completar/i);
   assert.match(getAuthErrorMessage(null), /No se pudo completar/i);

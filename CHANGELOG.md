@@ -4,6 +4,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [1.3.1] - 2026-11-26
+
+### Añadido
+- Mapeo explícito en español del código `auth/configuration-not-found` en `src/lib/authHelpers.js` (`"La autenticación aún no está activada en la configuración de Firebase."`) con su prueba unitaria correspondiente en `tests/auth.test.js`.
+- Tabla de resolución ampliada en `docs/FIREBASE_TUTORIAL.md` cubriendo `CONFIGURATION_NOT_FOUND` (`auth/configuration-not-found`) y la alternativa `--port 5173` ante exclusiones de puertos en Windows (`listen EACCES: permission denied ::1:4321`).
+
+### Verificado
+- Validación completa en vivo del portal `/login` sobre servidor de desarrollo local (`http://localhost:5173/login`) tras inicializar Firebase Authentication en el proyecto: validación local de campos y alternancia de contraseña, error real de credenciales inválidas (`"Correo electrónico o contraseña incorrectos."`), inicio de sesión por correo/contraseña (`SESIÓN ACTIVA`), persistencia de sesión tras recarga completa (`onAuthStateChanged`), cierre de sesión (`CERRAR SESIÓN`), apertura de popup OAuth con Google (`providerId=google.com` y `prompt=select_account` habilitado) y aislamiento verificado con **0** peticiones de Firebase en `/` y `/blog`.
+- Consolidación del backlog operativo en `docs/PLAN_FASE_2_EJECUCION.md` como fuente única de verdad, eliminando la duplicación de tareas pendientes en `docs/QA_AUDIT.md`.
+
+---
+
 ## [1.3.0] - 2026-11-17
 
 ### Añadido

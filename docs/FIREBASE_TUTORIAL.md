@@ -121,7 +121,7 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
    ```bash
    npm run dev
    ```
-   *(Nota: Astro incrusta las variables `PUBLIC_*` durante el build estático. Si editas `.env` mientras `npm run dev` está abierto, reinicia el servidor; si usas `npm run preview` o deseas confirmar en estático que `dist/login/index.html` pasa a mostrar `Comprobando sesión...` sin el aviso pendiente, ejecuta antes `npm run build` y lee el HTML en UTF-8 para evitar falsos negativos de codificación con tildes en Windows PowerShell 5.1).*
+   *(Nota: Astro incrusta las variables `PUBLIC_*` durante el build estático. Si editas `.env` mientras `npm run dev` está abierto, reinicia el servidor; si usas `npm run preview` o deseas confirmar en estático que `dist/login/index.html` pasa a mostrar `Comprobando sesión...` sin el aviso pendiente, ejecuta antes `npm run build` y lee el HTML en UTF-8 para evitar falsos negativos de codificación con tildes en Windows PowerShell 5.1. Si en Windows aparece `listen EACCES: permission denied ::1:4321` por exclusión de puertos Hyper-V/WinNAT, arranca en otro puerto libre como `npm run dev -- --port 5173`; Firebase valida el hostname `localhost`, no el puerto).*
 4. Abre `http://localhost:4321/login` en tu navegador:
    - El aviso de *"Configuración de Firebase pendiente (.env)"* habrá desaparecido.
    - Prueba el acceso con el usuario creado en el **Paso 4.2** y con el botón **Continuar con Google**.
@@ -145,6 +145,7 @@ Cuando conectes el repositorio a **Cloudflare Pages** o **Vercel**:
 | Síntoma / Error | Causa habitual | Solución |
 |---|---|---|
 | Sigue apareciendo el aviso `Configuración de Firebase pendiente (.env)` | Alguna clave obligatoria (`API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `APP_ID`) está vacía, conserva valores de plantilla (`tu_api_key`, `tu_app_id`) o no se reinició el build | Revisa `.env`, elimina comillas innecesarias y reinicia `npm run dev` (o vuelve a ejecutar `npm run build`). |
+| `La autenticación aún no está activada en la configuración de Firebase` (`auth/configuration-not-found` / HTTP `CONFIGURATION_NOT_FOUND`) | Se registró la app web (`firebaseConfig`), pero aún no se ha inicializado **Authentication** en Firebase Console | Abre **Compilación → Authentication → Comenzar** y habilita los proveedores del **Paso 3**. |
 | `Este método de acceso no está habilitado` (`auth/operation-not-allowed`) | Falta activar el proveedor Email/Password o Google en Firebase Console | Completa el **Paso 3** en *Authentication → Sign-in method*. |
 | `Este dominio no está autorizado` (`auth/unauthorized-domain`) | Estás probando desde una URL pública o IP que no está en la lista blanca | Añade el dominio exacto en **Paso 4.1** (*Authorized domains*). |
 | El navegador bloquea la ventana de Google (`auth/popup-blocked`) | Bloqueador de ventanas emergentes activo | Permite los popups para ese dominio en el navegador e inténtalo de nuevo. |

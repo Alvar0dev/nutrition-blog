@@ -30,6 +30,8 @@ const AUTH_ERROR_MESSAGES = {
     'Este método de acceso no está habilitado en la configuración de Firebase.',
   'auth/unauthorized-domain':
     'Este dominio no está autorizado en la configuración de Firebase.',
+  'auth/configuration-not-found':
+    'La autenticación aún no está activada en la configuración de Firebase.',
 };
 
 /**

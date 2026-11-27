@@ -1,14 +1,14 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.3.0`), junto con la planificación de la siguiente sesión.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.3.1`), junto con el resumen de tareas pendientes.
 
 ---
 
-## 1. Resumen de Estado (`v1.3.0`)
+## 1. Resumen de Estado (`v1.3.1`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
-| **Alta (P1)** | **Portal de Clientes (Firebase Auth)** | `/login` mostraba solo un placeholder sin lógica ni cliente Firebase. | **Completado (`v1.3.0`)** | SDK `firebase@^13.4.0` aislado en `AuthIsland.jsx` (`client:load` en `/login` con `noindex`), cliente browser-only (`src/lib/firebase.js`), helpers testeados (`node --test`), `.env.example` y protección `.gitignore`. |
+| **Alta (P1)** | **Portal de Clientes (Firebase Auth)** | `/login` mostraba solo un placeholder sin lógica ni cliente Firebase. | **Completado y validado en vivo (`v1.3.1`)** | SDK `firebase@^13.4.0` aislado en `AuthIsland.jsx` (`client:load` en `/login` con `noindex`), cliente browser-only (`src/lib/firebase.js`), mapeo completo en español (incluyendo `auth/configuration-not-found`), tests unitarios (`node --test`), `.env` local validado en vivo (login, persistencia, cierre de sesión y Google OAuth) y 0 KB en rutas públicas. |
 | **Alta (P1)** | **Control de Calidad Integral (QA)** | Recorte visual de logotipo ("RICIC COACH"), desbordamiento navbar, colapso de Hero en móvil, ausencia de 404 y fallos de teclado/semántica. | **Completado (`v1.2.2`)** | 7 hallazgos resueltos: logo 384×95 (5.0 KB WebP unificado), hero móvil min-h 280px, 404.astro (noindex + 3 CTAs, 21 páginas estáticas), listeners condicionales en Navbar.jsx, validación trim con role="alert" en ContactForm.jsx y H1→H2→H3 secuencial. |
 | **Alta (P1)** | **Funnels de Conversión** | Todos los servicios apuntaban genéricamente a `/contacto` o a un enlace antiguo. | **Completado** | Segmentación estratégica de CTAs hacia Google Forms (evaluación clínica/objetivos) y WhatsApp directo `+34 655 397 061` (asesoramiento y educación). |
 | **Alta (P1)** | **UX & Accesibilidad Móvil** | Enlaces de navegación ocultos en móvil (`hidden md:flex`) sin menú hamburguesa. | **Completado** | Menú desplegable móvil accesible (`aria-expanded`, `aria-controls`) e indicador de ruta activa (`aria-current="page"`) en `Navbar.jsx` + enlace *skip-to-content* en `Layout.astro`. |
@@ -64,35 +64,21 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
   5. **Página de error 404 (`src/pages/404.astro`):** Compila nativamente a `dist/404.html` con directiva `noindex={true}` y 3 CTAs de recuperación estratégica (`/`, `/servicios`, `/blog`), elevando el total a **21 páginas estáticas** listas para ser servidas por Cloudflare Pages y Vercel.
   6. **Jerarquía secuencial de encabezados:** Se corrigieron los saltos de `H1` a `H3` en servicios y contacto, normalizando a `H1` → `H2` → `H3` para navegación accesible de lectores de pantalla y rastreo semántico de motores de búsqueda.
 
-### 2.9. Portal de Clientes con Firebase Auth, Aislamiento SSR y Testing Nativo (`v1.3.0`)
+### 2.9. Portal de Clientes con Firebase Auth, Aislamiento SSR y Validación en Vivo (`v1.3.0` → `v1.3.1`)
 - **Por qué:** Habilitar el acceso privado en `/login` mediante correo/contraseña y Google sin arrastrar los `~113 KB` del SDK de Firebase al resto del portal público ni comprometer los `0 ms` de TBT y 100/100 de Lighthouse en portada, blog, servicios y contacto.
 - **Dificultades técnicas resueltas:**
   - *Pre-renderizado SSR de islas:* Astro ejecuta el primer render de `client:load` en Node.js durante `npm run build` e incrusta variables `PUBLIC_*` estáticamente, por lo que inicializar Firebase en el nivel superior del módulo habría fallado en SSR o desincronizado la hidratación cuando falta `.env`.
   - *Testabilidad sin DOM:* El repositorio no disponía de suite de pruebas ni `jsdom` para verificar validaciones, placeholders de configuración y mapeo de códigos Firebase.
   - *Higiene y seguridad:* `.gitignore` no cubría `.env`, los avatares de OAuth (`photoURL`) requerían validación de protocolo y npm 12 bloqueó scripts `postinstall` heredados de subdependencias.
   - *Aprovisionamiento gratuito y restricciones operativas:* El portal utiliza únicamente Email/Contraseña y Google para mantenerse dentro de la capa gratuita **Spark** (hasta 50.000 MAU/mes sin tarjeta de crédito), evitando flujos SMS (plan Blaze) o *Email link* sin contraseña (limitado a 5 correos/día en Spark). Como guía operativa reproducible se creó [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md), documentando el alta gratuita, la lista blanca de *Authorized domains* y la necesidad de recompilar al modificar variables `PUBLIC_FIREBASE_*`.
-  - *Activación de `.env` local y detalles del bloque `firebaseConfig`:* Al configurar `.env` con las credenciales reales se comprobó que `appId` aislado no basta para superar `isFirebaseConfigComplete()`, que los proyectos nuevos emiten `storageBucket` bajo el dominio `*.firebasestorage.app` (actualizado también en `.env.example`), que conviene omitir el campo opcional `measurementId` para evitar cargar Firebase Analytics y mantener cero sobrecarga de tracking, y que en Windows PowerShell 5.1 la lectura de `dist/login/index.html` requiere UTF-8 explícito al verificar cadenas acentuadas (`Comprobando sesión...`).
-- **Cómo se resolvió:** Se encapsuló `getFirebaseAuth()` en `src/lib/firebase.js` con guardia estricta `typeof window === 'undefined'`, detección de valores plantilla (`isFirebaseConfigComplete`) y bloque `try/catch` tolerante a fallos; se desacoplaron las reglas puras en `src/lib/authHelpers.js` (`validateLoginInput`, `getAuthErrorMessage` con `Object.hasOwn`) cubiertas con `tests/auth.test.js` (`node --test`); se implementó `AuthIsland.jsx` exclusivamente en `/login` (`noindex`) con degradación elegante si falta `.env` y saneamiento `https://` en `photoURL`; se protegió `.env`/`.env.*` en `.gitignore` (verificado con `git check-ignore -v .env`) y tras activar `.env` local se verificó en `npm run build` la transición SSR de `/login` a `Comprobando sesión...` preservando `AuthPlaceholder.jsx` estático (0 KB JS) en `/contacto` y **0 referencias** a Firebase en las 20 rutas públicas.
+  - *Activación de `.env`, `auth/configuration-not-found` y cierre en vivo:* Al enlazar el proyecto real se comprobó que `appId` aislado no basta para superar `isFirebaseConfigComplete()`, que `storageBucket` usa `*.firebasestorage.app`, que conviene omitir `measurementId` para mantener cero tracking de Analytics y que cuando Authentication aún no se ha inicializado en consola, `@firebase/auth` normaliza `CONFIGURATION_NOT_FOUND` a `auth/configuration-not-found` (no presente en `SERVER_ERROR_MAP`), por lo que se añadió su mensaje explícito en español. Asimismo, se verificó en servidor local (`--port 5173`, sorteando exclusiones TCP de Windows en `4321`) el flujo real completo: validación de entradas, error real de credenciales, login, persistencia tras recarga, cierre de sesión, apertura del handler OAuth de Google y 0 cargas de Firebase en `/` y `/blog`.
+- **Cómo se resolvió:** Se encapsuló `getFirebaseAuth()` en `src/lib/firebase.js` con guardia estricta `typeof window === 'undefined'`, detección de valores plantilla (`isFirebaseConfigComplete`) y bloque `try/catch` tolerante a fallos; se desacoplaron las reglas puras en `src/lib/authHelpers.js` (`validateLoginInput`, `getAuthErrorMessage` con `Object.hasOwn` incluyendo `auth/configuration-not-found`) cubiertas con `tests/auth.test.js` (`node --test`); se implementó `AuthIsland.jsx` exclusivamente en `/login` (`noindex`) con degradación elegante si falta `.env` y saneamiento `https://` en `photoURL`; se protegió `.env`/`.env.*` en `.gitignore` y se validó tanto en `dist/` como en navegador real el aislamiento de 0 KB en todas las rutas públicas.
 
 ---
 
-## 3. Próximos Pasos (Backlog para Continuar Mañana)
+## 3. Próximos Pasos (Resumen)
 
-Con la versión **`v1.3.0`** compilando limpiamente sus **21 páginas estáticas**, `npm run lint` sin errores, `4/4` pruebas unitarias en verde, `.env` local configurado sin seguimiento en Git y el aislamiento de Firebase Auth verificado en `dist/`, el plan de trabajo para continuar mañana se estructura en tres acciones:
+Con el portal `/login` (`v1.3.1`) validado en vivo, sus **21 páginas estáticas** compilando limpiamente, `npm run lint` sin errores y `4/4` pruebas unitarias en verde, solo restan **2 tareas pendientes** (detalle paso a paso en [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)):
 
-1. **TODO 1 — Verificación Interactiva en Vivo del Portal `/login` (Cierre operativo de Paso 3):**
-   - **Objetivo:** Completar la validación interactiva de inicio y cierre de sesión con el proyecto Firebase ya enlazado en `.env`.
-   - **Estado:** Código (`v1.3.0`), tutorial ([`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md)) y `.env` local configurados y validados en compilación estática (`dist/login/index.html` renderiza `Comprobando sesión...` sin aviso de configuración pendiente y las 20 rutas públicas mantienen 0 KB de Firebase).
-   - **Acción inmediata:** Verificar en Firebase Console que los proveedores Email/Password y Google están habilitados y que `localhost` está en *Authorized domains*, arrancar `npm run dev` y probar login con Email, login con Google y cierre de sesión en `http://localhost:4321/login`.
-
-2. **TODO 2 — Configuración de Perfiles Sociales Oficiales y Marcado Schema.org (Paso 1):**
-   - **Objetivo:** Reemplazar las URLs de marcador de posición de Instagram y LinkedIn en `src/components/Footer.astro` y sincronizar el grafo Schema.org (`sameAs`) en `src/components/BaseHead.astro`.
-   - **Estado:** Bloqueado únicamente a la espera de los enlaces definitivos de Álvaro Aguilar.
-   - **Acción inmediata:** Insertar los enlaces con `aria-label` descriptivos y verificar con el validador de Schema.org.
-
-3. **TODO 3 — Despliegue en Producción y Validación de Dominio (Paso 4.2):**
-   - **Objetivo:** Publicar la plataforma en la CDN global definitiva (Cloudflare Pages o Vercel) y vincular el dominio `nutricionalcoach.com`.
-   - **Estado:** Listo para conectar (cabeceras `public/_headers`, `vercel.json` y las 6 variables `PUBLIC_FIREBASE_*` validadas en local).
-   - **Acción inmediata:** Conectar el repositorio de GitHub a la plataforma, cargar las 6 variables `PUBLIC_FIREBASE_*` en el panel del hosting, añadir `nutricionalcoach.com` y el subdominio de preview a *Authorized domains* en Firebase Console, configurar registros DNS (CNAME/A), activar SSL/TLS automático y HTTP/3, y verificar en vivo la auditoría Lighthouse sobre `https://nutricionalcoach.com`.
-
-*(Para el detalle técnico paso a paso de cada una de estas tareas, consultar [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)).*
+1. **Identidad y Perfiles Sociales Oficiales (Paso 1):** Reemplazar los enlaces placeholder de Instagram y LinkedIn en `src/components/Footer.astro` y añadirlos a `sameAs` en `src/components/BaseHead.astro` en cuanto estén disponibles los perfiles definitivos.
+2. **Despliegue en Producción y Validación de Dominio (Paso 4.2):** Conectar `Alvar0dev/nutrition-blog` a Cloudflare Pages o Vercel, cargar las 6 variables `PUBLIC_FIREBASE_*`, autorizar `nutricionalcoach.com` y el dominio de preview en Firebase Console, configurar DNS/HTTPS/HTTP3 y ejecutar Lighthouse sobre la URL pública.
