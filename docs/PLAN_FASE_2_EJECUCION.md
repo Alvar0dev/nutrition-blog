@@ -8,7 +8,7 @@ Documento operativo que establece la hoja de ruta paso por paso para la ejecuci�
 
 | Paso | Módulo | Estado | Objetivo principal | Archivos afectados | Verificación técnica |
 |---|---|---|---|---|---|
-| **Paso 1** | **Identidad & Redes** | Pendiente | Reemplazar URLs placeholder de redes sociales por los perfiles oficiales y sincronizar Schema.org. | `Footer.astro`, `BaseHead.astro` | Inspección visual en pie y validación de JSON-LD. |
+| **Paso 1** | **Identidad & Redes** | **Completado (`v1.3.2`)** | Eliminar enlaces placeholder de redes no publicadas y mantener coherencia exacta entre pie de página y Schema.org (`WhatsApp`). | `Footer.astro`, `BaseHead.astro` | `dist/index.html` sin enlaces placeholder y JSON-LD `sameAs` sincronizado. |
 | **Paso 2** | **Blog Interno (Content Collections)** | **Completado (`v1.2.0`)** | Migrar artículos a Markdown local con Content Layer API (`src/content.config.ts`) y generar rutas dinámicas `/blog/[slug]`. | `src/content.config.ts`, `src/content/blog/`, `src/lib/posts.js`, `src/pages/blog/`, `sitemap.xml.js` | `npm run build` genera páginas estáticas + `/sitemap.xml` con 19 URLs. |
 | **QA & Estabilidad** | **Control de Calidad Integral (`v1.2.2`)** | **Completado** | Auditoría visual, geométrica y funcional en las 21 rutas (escritorio `1280×800` y móvil `375×812`), corrección de layout del logotipo, navegación, responsive hero, página 404, WCAG y semántica. | `Layout.astro`, `Footer.astro`, `Navbar.jsx`, `ContactForm.jsx`, `404.astro`, `index.astro`, `servicios/*.astro`, `blog/index.astro`, `docs/QA_AUDIT.md` | `npm run build` genera 21 páginas estáticas (incluyendo `/404.html`) y `npm run lint` pasa con 0 errores. |
 | **Paso 3** | **Portal Clientes (Firebase Auth)** | **Completado y validado en vivo (`v1.3.1`)** | Conectar SDK de Firebase Authentication en `/login` para permitir acceso seguro de clientes sin afectar las rutas públicas. | `src/lib/firebase.js`, `src/lib/authHelpers.js`, `AuthIsland.jsx`, `login.astro`, `.env.example`, `.gitignore`, `tests/auth.test.js` | `npm test` (4/4), `npm run lint`, `npm run build`, aislamiento 0 KB en rutas públicas y flujo real `/login` verificados. |
@@ -18,24 +18,19 @@ Documento operativo que establece la hoja de ruta paso por paso para la ejecuci�
 
 ## 2. Desglose Paso a Paso
 
-### Paso 1: Configuración de Perfiles Sociales Oficiales y Marcado Schema.org
+### Paso 1: Configuración de Perfiles Sociales Oficiales y Marcado Schema.org — Completado (`v1.3.2`)
 
 #### 1.1. Contexto y Justificación
-Actualmente los botones de Instagram y LinkedIn en `src/components/Footer.astro` apuntan a `https://www.instagram.com/` y `https://www.linkedin.com/`. Asimismo, el grafo Schema.org en `src/components/BaseHead.astro` (`sameAs`) solo incluye WhatsApp. Es necesario unificar los canales oficiales para transmitir autoridad y facilitar el contacto.
+En la plantilla inicial, los botones de Instagram y LinkedIn en `src/components/Footer.astro` apuntaban a las raíces genéricas `https://www.instagram.com/` y `https://www.linkedin.com/`, mientras que el grafo Schema.org en `src/components/BaseHead.astro` (`sameAs`) declaraba únicamente el canal oficial de WhatsApp. Por decisión de producto no se publicarán perfiles de Instagram ni LinkedIn por el momento, por lo que se eliminaron ambos enlaces placeholder para evitar destinos vacíos y mantener paridad exacta entre el pie de página y los datos estructurados.
 
-#### 1.2. Tareas de Implementación
-1. **Definir URLs oficiales:**
-   - WhatsApp: `https://wa.me/34655397061` (activo).
-   - Instagram: perfil oficial de Álvaro Aguilar (e.g. `https://www.instagram.com/alvaro_aguilar_coach/` o el handle definitivo proporcionado).
-   - LinkedIn: perfil profesional de Álvaro Aguilar.
-2. **Actualizar `src/components/Footer.astro`:**
-   - Reemplazar los enlaces `href` con las URLs definitivas.
-   - Asegurar atributos `aria-label="Seguir a Álvaro Aguilar en Instagram"` y `target="_blank" rel="noopener noreferrer"`.
-3. **Actualizar `src/components/BaseHead.astro`:**
-   - Añadir las URLs al array `sameAs` del objeto `HealthAndBeautyBusiness` en el JSON-LD.
-4. **Verificación:**
-   - Comprobar que los enlaces abren en pestaña nueva con `rel="noopener noreferrer"`.
-   - Validar el marcado resultante con el [Validador de Schema.org](https://validator.schema.org/).
+#### 1.2. Implementación realizada
+1. **Canales oficiales activos:**
+   - WhatsApp: `https://wa.me/34655397061` (activo en `Footer.astro` y en `sameAs` de `BaseHead.astro`).
+   - Instagram y LinkedIn: pospuestos de forma opcional hasta disponer de perfiles oficiales activos.
+2. **Actualización de `src/components/Footer.astro`:**
+   - Eliminados los enlaces placeholder de Instagram y LinkedIn, conservando exclusivamente el enlace oficial de WhatsApp con `aria-label="Contactar por WhatsApp"` y `target="_blank" rel="noopener noreferrer"`.
+3. **Verificación en `src/components/BaseHead.astro` y `dist/`:**
+   - Confirmada paridad exacta con `sameAs: ['https://wa.me/34655397061']` en el objeto `HealthAndBeautyBusiness` del JSON-LD y ausencia total de enlaces `instagram.com` / `linkedin.com` en el HTML compilado.
 
 ---
 
@@ -132,7 +127,7 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 
 ## 3. Checklist de Ejecución y Estado Actual
 
-- [ ] **Paso 1:** URLs reales en `Footer.astro` y JSON-LD de `BaseHead.astro` *(Bloqueado: esperando enlaces oficiales de Álvaro)*.
+- [x] **Paso 1:** Eliminados los enlaces placeholder de Instagram y LinkedIn en `Footer.astro` (por decisión de producto de no publicarlos por el momento), manteniendo paridad 1:1 con WhatsApp en el JSON-LD (`sameAs`) de `BaseHead.astro` (`v1.3.2`).
 - [x] **Paso 2.1:** Configurar `src/content.config.ts` (Content Layer API de Astro 7 con `glob` loader) y crear los 9 artículos Markdown en `src/content/blog/*.md`.
 - [x] **Paso 2.2:** Crear plantilla `src/pages/blog/[slug].astro` con JSON-LD `BlogPosting` y enlazar catálogo en `src/pages/blog/index.astro`.
 - [x] **Paso 2.3:** Integrar rutas dinámicas del blog en `src/pages/sitemap.xml.js`.
@@ -146,9 +141,9 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 
 ## 4. Dificultades Técnicas Encontradas y Justificación Arquitectónica
 
-1. **Gestión de Identidad y Riesgo de Enlaces Rotos (Paso 1):**
-   - *Dificultad:* En la plantilla inicial los botones de redes sociales apuntaban a las raíces de `instagram.com` y `linkedin.com`. Para evitar introducir enlaces provisionales o handles incorrectos en el pie de página y en el grafo de autoridad Schema.org (`sameAs`), se decidió bloquear esta tarea hasta contar con los perfiles definitivos del profesional.
-   - *Por qué se construyó así:* El marcado Schema.org alimenta directamente la entidad de negocio local en Google. Vincular una URL equivocada o un perfil no verificado daña la reputación del dominio y la indexación como especialista acreditado.
+1. **Gestión de Identidad y Eliminación de Enlaces Placeholder (Paso 1 — Completado en `v1.3.2`):**
+   - *Dificultad:* En la plantilla inicial los botones de redes sociales apuntaban a las raíces genéricas de `instagram.com` y `linkedin.com`. Mantener esos enlaces sin perfiles oficiales publicados enviaba a los visitantes a portadas genéricas y creaba una inconsistencia con el grafo de autoridad Schema.org (`sameAs`).
+   - *Por qué se construyó así:* Al decidir no publicar Instagram ni LinkedIn por el momento, se eliminaron ambos enlaces placeholder de `src/components/Footer.astro` dejando únicamente WhatsApp (`https://wa.me/34655397061`) en paridad exacta con `sameAs` en `src/components/BaseHead.astro`. Cuando existan perfiles oficiales en el futuro, bastará con reincorporarlos en ambos archivos.
 
 2. **Migración a la nueva Content Layer API en lugar del API heredado (Paso 2):**
    - *Dificultad:* Astro 5/6/7 reemplazó el antiguo `src/content/config.ts` por `src/content.config.ts` utilizando la API Content Layer con cargadores (`glob`). La documentación heredada sugería la estructura antigua que no aprovecha la sincronización incremental de contenidos ni la tipificación automática de TypeScript en compilación.
@@ -185,11 +180,10 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 
 ## 5. Plan de Continuación (Backlog Único de Fase 2)
 
-Con el **Paso 2** (Blog interno Content Layer), el **Paso 3** (Portal de Clientes Firebase Auth en `/login`, mapeo de errores completo y cierre operativo en vivo en `v1.3.1`), el **Paso 4.1** (Cabeceras de caché CDN en `public/_headers` y `vercel.json`) y la **Auditoría de QA (`v1.2.2`)** completados, quedan únicamente **2 bloques pendientes** para cerrar la Fase 2:
+Con el **Paso 1** (Identidad y limpieza de redes placeholder en `v1.3.2`), el **Paso 2** (Blog interno Content Layer), el **Paso 3** (Portal de Clientes Firebase Auth en `/login`, mapeo de errores completo y cierre operativo en vivo en `v1.3.1`), el **Paso 4.1** (Cabeceras de caché CDN en `public/_headers` y `vercel.json`) y la **Auditoría de QA (`v1.2.2`)** completados, queda únicamente **1 bloque pendiente** para cerrar la Fase 2:
 
-1. **Prioridad 1 — Identidad Oficial y Marcado de Autoridad (Paso 1):**
-   - *Estado:* Bloqueado únicamente a la espera de las URLs definitivas de Instagram y LinkedIn de Álvaro Aguilar.
-   - *Acción:* Reemplazar los enlaces placeholder en `src/components/Footer.astro` (con `aria-label` descriptivos) y añadirlos al array `sameAs` del grafo JSON-LD en `src/components/BaseHead.astro`; validar el marcado resultante en `validator.schema.org`.
-2. **Prioridad 2 — Despliegue en Producción y Dominio (Paso 4.2):**
-   - *Estado:* Listo para conectar (las cabeceras de caché `public/_headers` y `vercel.json` están en el repositorio, y Firebase Auth + las 6 variables `PUBLIC_FIREBASE_*` ya están validados en vivo en local).
+1. **Prioridad 1 — Despliegue en Producción y Dominio (Paso 4.2 → `v1.4.0`):**
+   - *Estado:* Listo para conectar (las cabeceras de caché `public/_headers` y `vercel.json` están en el repositorio, el pie de página y el JSON-LD están limpios, y Firebase Auth + las 6 variables `PUBLIC_FIREBASE_*` ya están validados en vivo en local).
    - *Acción:* Vincular el repositorio `Alvar0dev/nutrition-blog` con Cloudflare Pages o Vercel, cargar las 6 variables `PUBLIC_FIREBASE_*` en el hosting, autorizar `nutricionalcoach.com`, `www.nutricionalcoach.com` y el dominio preview en *Authorized domains* de Firebase Console, configurar los registros DNS de `nutricionalcoach.com`, activar SSL/HTTP3, verificar cabeceras CDN y ejecutar la auditoría Lighthouse final sobre la URL pública de producción.
+
+*(Mejora opcional futura fuera del bloqueo de Fase 2: añadir enlaces oficiales de Instagram y/o LinkedIn en `Footer.astro` y `BaseHead.astro` cuando se publiquen dichos perfiles).*

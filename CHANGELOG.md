@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [1.3.2] - 2026-11-27
+
+### Eliminado
+- Enlaces genéricos de marcador de posición (`https://www.instagram.com/` y `https://www.linkedin.com/`) en `src/components/Footer.astro` tras la decisión de producto de no publicar perfiles de Instagram ni LinkedIn por el momento.
+
+### Optimizado
+- Coherencia exacta entre el pie de página (`src/components/Footer.astro`) y el grafo Schema.org JSON-LD (`sameAs: ["https://wa.me/34655397061"]` en `src/components/BaseHead.astro`), evitando enlaces vacíos o desalineados para usuarios y motores de búsqueda.
+- Actualización de `plan.md`, `docs/PLAN_FASE_2_EJECUCION.md` y `docs/POST_PRODUCTION_ROADMAP.md` cerrando el Paso 1 y dejando el despliegue en producción (Paso 4.2) como única unidad pendiente de Fase 2.
+
+---
+
 ## [1.3.1] - 2026-11-26
 
 ### Añadido

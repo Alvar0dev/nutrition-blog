@@ -359,4 +359,4 @@ Todas las anomalías visuales, de navegación, de accesibilidad por teclado y de
 - **Políticas CDN:** Cabeceras multi-proveedor configuradas en `public/_headers` (Cloudflare Pages) y `vercel.json` (Vercel) para caché inmutable en `/_astro/*` (1 año) y revalidación inmediata en HTML y sitemap.
 
 ### 4.2. Continuación de Fase 2
-El cierre del portal de clientes (`/login`, `v1.3.1`) y las tareas restantes de **Identidad/Redes (Paso 1)** y **Despliegue en Producción (Paso 4.2)** se mantienen centralizados en el plan operativo único: [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md#L133-L195) (resumen en [`docs/POST_PRODUCTION_ROADMAP.md`](POST_PRODUCTION_ROADMAP.md)).
+El cierre del portal de clientes (`/login`, `v1.3.1`) y las tareas restantes de **Identidad/Redes (Paso 1)** y **Despliegue en Producción (Paso 4.2)** se mantienen centralizados en el plan operativo único: [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md) (resumen en [`docs/POST_PRODUCTION_ROADMAP.md`](POST_PRODUCTION_ROADMAP.md)).

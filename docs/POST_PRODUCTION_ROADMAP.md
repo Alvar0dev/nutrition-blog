@@ -1,13 +1,14 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.3.1`), junto con el resumen de tareas pendientes.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.3.2`), junto con el resumen de tareas pendientes.
 
 ---
 
-## 1. Resumen de Estado (`v1.3.1`)
+## 1. Resumen de Estado (`v1.3.2`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
+| **Alta (P1)** | **Identidad y Redes Sociales** | `Footer.astro` incluía enlaces placeholder a `instagram.com` y `linkedin.com` sin perfiles publicados. | **Completado (`v1.3.2`)** | Eliminados los enlaces placeholder en `Footer.astro` manteniendo WhatsApp (`https://wa.me/34655397061`) en paridad exacta con `sameAs` en `BaseHead.astro`. |
 | **Alta (P1)** | **Portal de Clientes (Firebase Auth)** | `/login` mostraba solo un placeholder sin lógica ni cliente Firebase. | **Completado y validado en vivo (`v1.3.1`)** | SDK `firebase@^13.4.0` aislado en `AuthIsland.jsx` (`client:load` en `/login` con `noindex`), cliente browser-only (`src/lib/firebase.js`), mapeo completo en español (incluyendo `auth/configuration-not-found`), tests unitarios (`node --test`), `.env` local validado en vivo (login, persistencia, cierre de sesión y Google OAuth) y 0 KB en rutas públicas. |
 | **Alta (P1)** | **Control de Calidad Integral (QA)** | Recorte visual de logotipo ("RICIC COACH"), desbordamiento navbar, colapso de Hero en móvil, ausencia de 404 y fallos de teclado/semántica. | **Completado (`v1.2.2`)** | 7 hallazgos resueltos: logo 384×95 (5.0 KB WebP unificado), hero móvil min-h 280px, 404.astro (noindex + 3 CTAs, 21 páginas estáticas), listeners condicionales en Navbar.jsx, validación trim con role="alert" en ContactForm.jsx y H1→H2→H3 secuencial. |
 | **Alta (P1)** | **Funnels de Conversión** | Todos los servicios apuntaban genéricamente a `/contacto` o a un enlace antiguo. | **Completado** | Segmentación estratégica de CTAs hacia Google Forms (evaluación clínica/objetivos) y WhatsApp directo `+34 655 397 061` (asesoramiento y educación). |
@@ -78,7 +79,6 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 
 ## 3. Próximos Pasos (Resumen)
 
-Con el portal `/login` (`v1.3.1`) validado en vivo, sus **21 páginas estáticas** compilando limpiamente, `npm run lint` sin errores y `4/4` pruebas unitarias en verde, solo restan **2 tareas pendientes** (detalle paso a paso en [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)):
+Con el portal `/login` (`v1.3.1`) validado en vivo, el pie de página y Schema.org saneados (`v1.3.2`), **21 páginas estáticas** compilando limpiamente, `npm run lint` sin errores y `4/4` pruebas unitarias en verde, solo resta **1 tarea pendiente** para cerrar la Fase 2 (detalle paso a paso en [`plan.md`](../plan.md) y [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)):
 
-1. **Identidad y Perfiles Sociales Oficiales (Paso 1):** Reemplazar los enlaces placeholder de Instagram y LinkedIn en `src/components/Footer.astro` y añadirlos a `sameAs` en `src/components/BaseHead.astro` en cuanto estén disponibles los perfiles definitivos.
-2. **Despliegue en Producción y Validación de Dominio (Paso 4.2):** Conectar `Alvar0dev/nutrition-blog` a Cloudflare Pages o Vercel, cargar las 6 variables `PUBLIC_FIREBASE_*`, autorizar `nutricionalcoach.com` y el dominio de preview en Firebase Console, configurar DNS/HTTPS/HTTP3 y ejecutar Lighthouse sobre la URL pública.
+1. **Despliegue en Producción y Validación de Dominio (Paso 4.2 → `v1.4.0`):** Conectar `Alvar0dev/nutrition-blog` a Cloudflare Pages o Vercel, cargar las 6 variables `PUBLIC_FIREBASE_*`, autorizar `nutricionalcoach.com`, `www.nutricionalcoach.com` y el dominio de preview en Firebase Console, configurar DNS/HTTPS/HTTP3 y ejecutar Lighthouse sobre la URL pública.
