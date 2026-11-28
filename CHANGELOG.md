@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [Unreleased]
+
+### Corregido
+- Reglas de caché en `public/_headers` para Cloudflare Pages: sustitución de `/*.html` por `/*` (`Cache-Control: public, max-age=0, must-revalidate`) con desacoplamiento explícito (`! Cache-Control`) en `/_astro/*` y `/sitemap.xml` para cubrir rutas limpias sin concatenar cabeceras.
+
+### Añadido
+- Archivo `.node-version` (`22.23.4`) en la raíz del proyecto para fijar un runtime LTS compatible con `astro@7.4.5` (`node >=22.23.4`) en Cloudflare Pages.
+- Sincronización de `plan.md`, `README.md`, `docs/ADR-001-migracion-arquitectura-islas.md`, `docs/PLAN_FASE_2_EJECUCION.md` y `docs/POST_PRODUCTION_ROADMAP.md` con la elección de Cloudflare Pages (plan gratuito) y los detalles operativos de despliegue.
+
+---
+
 ## [1.3.2] - 2026-11-27
 
 ### Eliminado

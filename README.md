@@ -40,7 +40,7 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 | **SEO y Datos Estructurados** | `<html lang="es">`, URLs canónicas, Open Graph (`es_ES`), Twitter Cards, Schema.org JSON-LD (`HealthAndBeautyBusiness` + `Person`), `sitemap.xml` dinámico y `robots.txt`. | [`src/components/BaseHead.astro`](src/components/BaseHead.astro) |
 | **Portal Clientes (Auth)** | Isla `AuthIsland.jsx` (`client:load`) con Firebase Auth aislada en `/login` (`noindex`), manteniendo `AuthPlaceholder.jsx` estático (0 KB JS) en `/contacto`. | [`src/components/AuthIsland.jsx`](src/components/AuthIsland.jsx), [`src/lib/firebase.js`](src/lib/firebase.js) |
 | **Pruebas Unitarias** | Validación de formularios, detección de placeholders y mapeo de errores Firebase en español ejecutados con el runner nativo `node --test`. | [`tests/auth.test.js`](tests/auth.test.js), [`src/lib/authHelpers.js`](src/lib/authHelpers.js) |
-| **Caché CDN Inmutable** | Reglas multi-proveedor (`public/_headers` para Cloudflare Pages y `vercel.json` para Vercel) con caché inmutable de 1 año en `/_astro/*` y revalidación inmediata en HTML y sitemap. | `public/_headers`, `vercel.json` |
+| **Caché CDN y Runtime** | Reglas multi-proveedor (`public/_headers` con `/*` + `! Cache-Control` para Cloudflare Pages y `vercel.json` para Vercel) con caché inmutable de 1 año en `/_astro/*`, revalidación en rutas limpias y `.node-version` (`22.23.4`). | `public/_headers`, `vercel.json`, `.node-version` |
 | **Control de Calidad (QA)** | Auditoría técnica y visual sobre las 21 rutas estáticas (escritorio `1280×800` y móvil `375×812`), corrección de proporciones del logo, navegación fluida y WCAG 2.1 AA. | [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md) |
 
 ---
@@ -50,6 +50,7 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 ```text
 nutrition-blog/
 ├── .env.example                     # Plantilla de variables públicas PUBLIC_FIREBASE_*
+├── .node-version                    # Versión Node.js LTS (22.23.4) para build en Cloudflare Pages
 ├── plan.md                          # Guía rápida de continuación y tareas pendientes de Fase 2
 ├── astro.config.mjs                 # Configuración de Astro 7, React y dominios de imágenes
 ├── tailwind.config.js               # Tema visual (colores corporativos y familias tipográficas)

@@ -17,32 +17,32 @@ Guía operativa autocontenida para retomar el proyecto sin volver a analizar ni 
 | Módulo | Versión / Estado | Evidencia principal |
 |---|---|---|
 | Blog interno (Astro Content Layer API, 9 artículos, sitemap 19 URLs) | Completado (`v1.2.0`) | `src/content.config.ts`, `src/pages/blog/[slug].astro`, `src/pages/sitemap.xml.js` |
-| Cabeceras HTTP de caché inmutable multi-CDN | Completado (`v1.2.1`) | `public/_headers` (Cloudflare Pages) y `vercel.json` (Vercel) |
+| Cabeceras HTTP de caché inmutable multi-CDN y runtime de build | Completado (`v1.2.1` + prep Cloudflare Pages) | `public/_headers` (`/*` + `! Cache-Control` para rutas limpias), `.node-version` (`22.23.4`), `vercel.json` |
 | Auditoría visual/accesibilidad QA (7 hallazgos + página 404) | Completado (`v1.2.2`) | `src/pages/404.astro`, `docs/QA_AUDIT.md` |
 | Portal de clientes Firebase Auth en `/login` + cierre operativo en vivo | Completado (`v1.3.1`) | `src/components/AuthIsland.jsx`, `src/lib/authHelpers.js`, `tests/auth.test.js` (`4/4`), 0 KB Firebase en 20 rutas públicas |
 | Identidad y redes oficiales (Paso 1) | Completado (`v1.3.2`) | Eliminados placeholders de Instagram/LinkedIn en `src/components/Footer.astro`; paridad 1:1 con WhatsApp en `sameAs` (`src/components/BaseHead.astro`) |
-| **TODO 1 — Despliegue en producción y dominio (Paso 4.2)** | **Pendiente (`v1.4.0`)** | Esperando elección de CDN (Cloudflare Pages o Vercel) y configuración DNS de `nutricionalcoach.com` |
+| **TODO 1 — Despliegue en Cloudflare Pages y validación en vivo (Paso 4.2)** | **Pendiente (`v1.4.0`)** | Elegido **Cloudflare Pages (gratis)** y repo listo en `origin/main`; falta conectar proyecto en dashboard, cargar env vars, autorizar dominio en Firebase y validar en vivo (`nutricionalcoach.com` aún sin DNS) |
 
 ---
 
 ## Unidad pendiente para cerrar Fase 2
 
-### TODO 1 — Despliegue en Producción y Dominio (Paso 4.2 → `v1.4.0`)
+### TODO 1 — Despliegue en Cloudflare Pages y Dominio (Paso 4.2 → `v1.4.0`)
 
-- **Entrada requerida:** elección de plataforma (**Cloudflare Pages** recomendado por baja latencia en España/Europa y lectura directa de `public/_headers` → `dist/_headers`; alternativa **Vercel** vía `vercel.json`) y acceso al panel DNS de `nutricionalcoach.com`.
-- **Nota técnica previa:** `astro.config.mjs` ya define `site: 'https://nutricionalcoach.com'`, `public/robots.txt` declara `Disallow: /login` + `Sitemap`, y `src/pages/sitemap.xml.js` genera las 19 URLs canónicas automáticamente. No se requieren cambios de código salvo que cambie el dominio.
+- **Plataforma elegida:** **Cloudflare Pages (plan gratuito)** (`public/_headers` y `.node-version` `22.23.4` ya preparados en el repo).
+- **Entrada requerida:** conexión del repositorio desde [Cloudflare Dashboard](https://dash.cloudflare.com/) (y acceso DNS a `nutricionalcoach.com` cuando se enlace el dominio propio; actualmente `nutricionalcoach.com` no tiene registros DNS activos, por lo que la primera verificación puede hacerse sobre `<proyecto>.pages.dev`).
+- **Nota técnica previa:** `astro.config.mjs` define `site: 'https://nutricionalcoach.com'`, `public/robots.txt` declara `Disallow: /login` + `Sitemap`, y `src/pages/sitemap.xml.js` genera las 19 URLs canónicas automáticamente.
 - **Pasos de ejecución:**
-  1. Conectar el repositorio `Alvar0dev/nutrition-blog` (rama `main`, comando de build `npm run build`, directorio de salida `dist`).
-  2. Cargar las 6 variables `PUBLIC_FIREBASE_*` en **Environment Variables** del proveedor de hosting y lanzar un nuevo despliegue para que Vite las incruste en el bundle de `/login`.
-  3. Añadir en **Firebase Console → Authentication → Settings → Authorized domains** tanto el subdominio de preview (`*.pages.dev` o `*.vercel.app`) como `nutricionalcoach.com` y `www.nutricionalcoach.com`.
-  4. Configurar registros DNS (`CNAME` para `www.nutricionalcoach.com` y registro `A` / aplanamiento CNAME para el dominio raíz) y activar HTTPS forzado + HTTP/3.
-- **Verificación obligatoria en producción real:**
-  - Comprobar cabeceras con `curl -I`:
-    - `/_astro/*.webp` → `Cache-Control: public, max-age=31536000, immutable`
-    - `/` → `Cache-Control: public, max-age=0, must-revalidate`
-    - `/sitemap.xml` → `Cache-Control: public, max-age=3600, must-revalidate`
-  - Verificar HTTP `200` en `/robots.txt` y `/sitemap.xml` (19 URLs en `https://nutricionalcoach.com`), HTTP `404` con plantilla corporativa en una ruta inexistente y flujo real de inicio/cierre de sesión (Email y Google) en `https://nutricionalcoach.com/login`.
-  - Ejecutar **Lighthouse** en vivo sobre `https://nutricionalcoach.com` (`/`, `/blog`, `/servicios`, `/contacto`).
+  1. En Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**, conectar `Alvar0dev/nutrition-blog` (rama `main`, comando de build `npm run build`, directorio de salida `dist`).
+  2. En **Settings → Environment variables** (Production y Preview), cargar las 6 variables `PUBLIC_FIREBASE_*` copiando sus valores desde `.env` local. *(Si se añaden después del primer build, ejecutar **Retry deployment** para que Vite las incruste en `/login`).*
+  3. Añadir en **Firebase Console → Authentication → Settings → Authorized domains** el subdominio asignado `<proyecto>.pages.dev` (y `nutricionalcoach.com` + `www.nutricionalcoach.com` cuando se configure el dominio).
+  4. *(Cuando esté disponible el dominio)* Configurar DNS (`CNAME` para `www.nutricionalcoach.com` y `A` / aplanamiento CNAME para raíz) y verificar redirección HTTPS + HTTP/3.
+- **Verificación obligatoria en producción real (`curl -sSI` sobre `<url>`):**
+  - Rutas limpias (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`) → cabecera única `Cache-Control: public, max-age=0, must-revalidate` (sin concatenación).
+  - Activo con hash `/_astro/<archivo>` → HTTP `200` y cabecera única `Cache-Control: public, max-age=31536000, immutable`.
+  - `/sitemap.xml` → HTTP `200` y `Cache-Control: public, max-age=3600, must-revalidate` (19 URLs).
+  - `/robots.txt` → HTTP `200`; `/_headers` → HTTP `404` (no expuesto); ruta inexistente (`/ruta-inexistente`) → HTTP `404` con plantilla corporativa.
+  - Flujo real en `/login` (Email/Contraseña + Google) y auditoría **Lighthouse** sobre la URL pública (`/`, `/blog`, `/servicios`, `/contacto`).
 - **Documentación a actualizar al cerrar esta unidad:** `plan.md`, `docs/PLAN_FASE_2_EJECUCION.md`, `docs/POST_PRODUCTION_ROADMAP.md`, `docs/PERFORMANCE_AUDIT.md`, `docs/ADR-001-migracion-arquitectura-islas.md`, `README.md`, `CHANGELOG.md` (`[1.4.0]`), `package.json` y `package-lock.json` (`1.4.0`).
 - **Commit propuesto:** `docs(deploy): record production rollout, live Lighthouse audit, and close Phase 2`
 

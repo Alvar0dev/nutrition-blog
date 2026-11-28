@@ -12,7 +12,7 @@ Documento operativo que establece la hoja de ruta paso por paso para la ejecuci�
 | **Paso 2** | **Blog Interno (Content Collections)** | **Completado (`v1.2.0`)** | Migrar artículos a Markdown local con Content Layer API (`src/content.config.ts`) y generar rutas dinámicas `/blog/[slug]`. | `src/content.config.ts`, `src/content/blog/`, `src/lib/posts.js`, `src/pages/blog/`, `sitemap.xml.js` | `npm run build` genera páginas estáticas + `/sitemap.xml` con 19 URLs. |
 | **QA & Estabilidad** | **Control de Calidad Integral (`v1.2.2`)** | **Completado** | Auditoría visual, geométrica y funcional en las 21 rutas (escritorio `1280×800` y móvil `375×812`), corrección de layout del logotipo, navegación, responsive hero, página 404, WCAG y semántica. | `Layout.astro`, `Footer.astro`, `Navbar.jsx`, `ContactForm.jsx`, `404.astro`, `index.astro`, `servicios/*.astro`, `blog/index.astro`, `docs/QA_AUDIT.md` | `npm run build` genera 21 páginas estáticas (incluyendo `/404.html`) y `npm run lint` pasa con 0 errores. |
 | **Paso 3** | **Portal Clientes (Firebase Auth)** | **Completado y validado en vivo (`v1.3.1`)** | Conectar SDK de Firebase Authentication en `/login` para permitir acceso seguro de clientes sin afectar las rutas públicas. | `src/lib/firebase.js`, `src/lib/authHelpers.js`, `AuthIsland.jsx`, `login.astro`, `.env.example`, `.gitignore`, `tests/auth.test.js` | `npm test` (4/4), `npm run lint`, `npm run build`, aislamiento 0 KB en rutas públicas y flujo real `/login` verificados. |
-| **Paso 4** | **Despliegue a Producción (CDN)** | En progreso (4.1 listo) | Configurar pipeline de publicación (Cloudflare Pages / Vercel), cabeceras de caché (`public/_headers`, `vercel.json`) y dominio. | `public/_headers`, `vercel.json`, `README.md` | Despliegue en vivo en `nutricionalcoach.com` con SSL y HTTP/2+. |
+| **Paso 4** | **Despliegue a Producción (CDN)** | En progreso (4.1 y pre-despliegue Cloudflare Pages listos) | Configurar pipeline de publicación en Cloudflare Pages (plan gratuito), cabeceras de caché (`public/_headers`, `vercel.json`), runtime (`.node-version`) y dominio. | `public/_headers`, `vercel.json`, `.node-version`, `README.md` | Despliegue en vivo en `*.pages.dev` / `nutricionalcoach.com` con SSL, HTTP/2+ y `Cache-Control` verificado. |
 
 ---
 
@@ -101,17 +101,19 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 1. **Elección de plataforma:**
    - **Opción recomendada (Cloudflare Pages):** Cero latencia en España/Europa, SSL automático, ancho de banda ilimitado y despliegues instantáneos desde GitHub.
    - **Alternativa (Vercel):** Integración nativa con Astro y vista previa automática de PRs.
-2. **Configuración de cabeceras de caché (`public/_headers` para Cloudflare Pages o `vercel.json`):**
-   - Activos inmutables generados con hash en `/_astro/*`:
+2. **Configuración de cabeceras de caché (`public/_headers` para Cloudflare Pages o `vercel.json`) y versión de Node (`.node-version`):**
+   - Pinning de runtime en `.node-version` (`22.23.4`) para cumplir `node >=22.23.4` exigido por Astro `7.4.5`.
+   - En `public/_headers`, aplicar revalidación global en rutas limpias (`/*`) y desacoplar (`! Cache-Control`) antes de fijar caché específica para `/_astro/*` y `/sitemap.xml`:
      ```text
-     /_astro/*
-       Cache-Control: public, max-age=31536000, immutable
-     ```
-   - Archivos HTML y Sitemap (revalidación inmediata):
-     ```text
-     /*.html
+     /*
        Cache-Control: public, max-age=0, must-revalidate
+
+     /_astro/*
+       ! Cache-Control
+       Cache-Control: public, max-age=31536000, immutable
+
      /sitemap.xml
+       ! Cache-Control
        Cache-Control: public, max-age=3600, must-revalidate
      ```
 3. **Configuración de Dominio y DNS:**
@@ -134,8 +136,8 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 - [x] **Control de Calidad (QA — `v1.2.2`):** Auditoría visual y funcional sobre las 21 rutas estáticas (escritorio y móvil), resolución de 7 anomalías críticas/medias y creación de `src/pages/404.astro` (`dist/404.html`). Ver [`docs/QA_AUDIT.md`](QA_AUDIT.md).
 - [x] **Paso 3.1:** Instalar `firebase@^13.4.0`, proteger `.env` en `.gitignore` y crear `src/lib/firebase.js`, `src/lib/authHelpers.js` y `tests/auth.test.js` con variables documentadas en `.env.example`.
 - [x] **Paso 3.2:** Construir UI de login con Google / Email, manejo de errores en español y cierre de sesión en isla React `AuthIsland.jsx` e integrarla exclusivamente en `src/pages/login.astro`. *(Cierre operativo verificado en vivo en `v1.3.1`: validación local, `auth/invalid-credential` y `auth/configuration-not-found`, login Email/Password, persistencia tras recarga, `CERRAR SESIÓN`, popup/proveedor Google habilitado en Firebase Console y 0 cargas de Firebase en `/` y `/blog`).*
-- [x] **Paso 4.1:** Crear archivo de cabeceras de caché inmutable (`public/_headers` y `vercel.json`).
-- [ ] **Paso 4.2:** Conectar repositorio a la plataforma de hosting (Cloudflare Pages o Vercel), enlazar dominio y validar en vivo.
+- [x] **Paso 4.1:** Crear y ajustar cabeceras de caché inmutable multi-CDN (`public/_headers` adaptado a rutas limpias de Cloudflare Pages con `/*` y `! Cache-Control`, junto a `vercel.json`) y fijar `.node-version` (`22.23.4`) para compatibilidad con Astro `7.4.5`.
+- [ ] **Paso 4.2:** Conectar `Alvar0dev/nutrition-blog` a **Cloudflare Pages** (plan gratuito), configurar las 6 variables `PUBLIC_FIREBASE_*`, autorizar dominios en Firebase Console y validar en vivo (`*.pages.dev` y, cuando esté disponible el DNS, `nutricionalcoach.com`).
 
 ---
 
@@ -164,11 +166,11 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 
 4. **Políticas de Caché en Hosting Estático y Portabilidad Multi-CDN (Paso 4.1 — Completado en `v1.2.1`):**
    - *Dificultad 1 (Desincronización tras despliegues):* Los despliegues continuos en CDNs globales pueden sufrir desincronización de activos (*stale HTML / broken chunks*) si el navegador almacena en caché archivos HTML que referencian fragmentos CSS/JS/WebP de un build anterior cuyos hashes ya fueron reemplazados.
-   - *Dificultad 2 (Divergencia de ubicación y sintaxis entre proveedores CDN):* Cloudflare Pages lee un archivo plano llamado `_headers` ubicado dentro de la carpeta final de publicación (`dist/_headers`) con comodines tipo glob (`/_astro/*`, `/*.html`), mientras que Vercel ignora `_headers` y requiere un archivo `vercel.json` en la raíz del repositorio con expresiones regulares PCRE (`/_astro/(.*)`, `/(.*)\\.html`).
+   - *Dificultad 2 (Divergencia de sintaxis entre proveedores, rutas limpias en Cloudflare Pages y versión de Node para Astro 7):* Cloudflare Pages lee `_headers` en `dist/_headers` evaluando las reglas sobre la **URL entrante** en orden secuencial, no sobre archivos internos: usar `/*.html` no coincide con las URLs limpias de Astro (`/`, `/blog`, `/servicios`), mientras que añadir `/*` sin `! Cache-Control` concatenaría múltiples `Cache-Control` en `/_astro/*` y `/sitemap.xml`. Además, Astro `7.4.5` exige `node >=22.23.4`.
    - *Por qué se construyó así:*
-     1. Colocar `public/_headers` hace que el pipeline de Astro lo copie de forma transparente a `dist/_headers` en cada compilación para Cloudflare Pages.
-     2. Mantener `vercel.json` en la raíz con validación `$schema` asegura compatibilidad inmediata con Vercel sin reescribir configuración si se cambia de proveedor.
-     3. Aplicar `max-age=31536000, immutable` exclusivamente a `/_astro/*` elimina peticiones repetidas de fuentes WOFF2, imágenes WebP y bundles de islas, mientras `max-age=0, must-revalidate` en HTML y `max-age=3600, must-revalidate` en `/sitemap.xml` garantizan despliegues atómicos e indexación fresca.
+     1. Colocar `public/_headers` hace que el pipeline de Astro lo copie a `dist/_headers` para Cloudflare Pages; usando `/*` al inicio y `! Cache-Control` en `/_astro/*` y `/sitemap.xml`, cada ruta limpia recibe `max-age=0, must-revalidate` y los activos con hash mantienen `max-age=31536000, immutable` sin cabeceras duplicadas.
+     2. Fijar `22.23.4` en `.node-version` garantiza que la imagen de compilación de Cloudflare Pages ejecute una versión LTS compatible sin depender de ajustes manuales en el panel, manteniendo `vercel.json` en raíz como alternativa portable.
+     3. Aplicar `max-age=31536000, immutable` exclusivamente a `/_astro/*` elimina peticiones repetidas de fuentes WOFF2, imágenes WebP y bundles de islas, mientras `max-age=0, must-revalidate` en rutas limpias y `max-age=3600, must-revalidate` en `/sitemap.xml` garantizan despliegues atómicos e indexación fresca.
 
 5. **Auditoría de Control de Calidad, Estabilidad Visual y Página 404 (`v1.2.2` — Ver [`docs/QA_AUDIT.md`](QA_AUDIT.md)):**
    - *Dificultad 1 (Recorte cuadrado y desbordamiento del logotipo):* El activo `src/assets/LOGO.png` tiene dimensiones reales de 1181×292 px (proporción horizontal 4.04:1). Forzar `width={192}` y `height={192}` (`1:1`) en Astro causaba que Sharp recortara los extremos por defecto con `fit: cover` dejando solo el centro ("RICIC COACH") y desbordara 96 px hacia abajo sobre el contenido superior en todas las páginas.
@@ -180,10 +182,10 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 
 ## 5. Plan de Continuación (Backlog Único de Fase 2)
 
-Con el **Paso 1** (Identidad y limpieza de redes placeholder en `v1.3.2`), el **Paso 2** (Blog interno Content Layer), el **Paso 3** (Portal de Clientes Firebase Auth en `/login`, mapeo de errores completo y cierre operativo en vivo en `v1.3.1`), el **Paso 4.1** (Cabeceras de caché CDN en `public/_headers` y `vercel.json`) y la **Auditoría de QA (`v1.2.2`)** completados, queda únicamente **1 bloque pendiente** para cerrar la Fase 2:
+Con el **Paso 1** (Identidad y limpieza de redes placeholder en `v1.3.2`), el **Paso 2** (Blog interno Content Layer), el **Paso 3** (Portal de Clientes Firebase Auth en `/login`, mapeo de errores completo y cierre operativo en vivo en `v1.3.1`), el **Paso 4.1 + pre-despliegue Cloudflare Pages** (`public/_headers` para rutas limpias con `! Cache-Control` y `.node-version` `22.23.4`) y la **Auditoría de QA (`v1.2.2`)** completados, queda únicamente **1 bloque pendiente** para cerrar la Fase 2:
 
-1. **Prioridad 1 — Despliegue en Producción y Dominio (Paso 4.2 → `v1.4.0`):**
-   - *Estado:* Listo para conectar (las cabeceras de caché `public/_headers` y `vercel.json` están en el repositorio, el pie de página y el JSON-LD están limpios, y Firebase Auth + las 6 variables `PUBLIC_FIREBASE_*` ya están validados en vivo en local).
-   - *Acción:* Vincular el repositorio `Alvar0dev/nutrition-blog` con Cloudflare Pages o Vercel, cargar las 6 variables `PUBLIC_FIREBASE_*` en el hosting, autorizar `nutricionalcoach.com`, `www.nutricionalcoach.com` y el dominio preview en *Authorized domains* de Firebase Console, configurar los registros DNS de `nutricionalcoach.com`, activar SSL/HTTP3, verificar cabeceras CDN y ejecutar la auditoría Lighthouse final sobre la URL pública de producción.
+1. **Prioridad 1 — Despliegue en Cloudflare Pages y Validación en Vivo (Paso 4.2 → `v1.4.0`):**
+   - *Estado:* Plataforma elegida (**Cloudflare Pages**, plan gratuito); repositorio preparado y verificado en local (`public/_headers`, `.node-version` `22.23.4`, `dist/404.html`, `dist/sitemap.xml` con 19 URLs y Firebase Auth validado con las 6 variables `PUBLIC_FIREBASE_*`). Nota DNS: `nutricionalcoach.com` aún no tiene registros públicos (`A`/`CNAME`/`NS`), por lo que la primera publicación y validación se hará en el subdominio `*.pages.dev` hasta enlazar el dominio propio.
+   - *Acción:* Conectar `Alvar0dev/nutrition-blog` en Cloudflare Pages (`main`, `npm run build`, salida `dist`), cargar las 6 variables `PUBLIC_FIREBASE_*` en **Environment variables** (Production y Preview), añadir `<proyecto>.pages.dev` (y `nutricionalcoach.com` / `www.nutricionalcoach.com` cuando se configure el DNS) en *Authorized domains* de Firebase Console, verificar cabeceras `Cache-Control` con `curl -sSI`, `/robots.txt`, `/sitemap.xml`, `/404`, `/login` real y ejecutar Lighthouse en producción para cerrar `v1.4.0`.
 
 *(Mejora opcional futura fuera del bloqueo de Fase 2: añadir enlaces oficiales de Instagram y/o LinkedIn en `Footer.astro` y `BaseHead.astro` cuando se publiquen dichos perfiles).*

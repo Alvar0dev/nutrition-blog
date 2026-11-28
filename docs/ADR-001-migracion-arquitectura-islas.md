@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado e implementado (`v1.3.2`)
+- **Estado:** Aceptado e implementado (`v1.3.2`, pre-despliegue Cloudflare Pages listo)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-11-27
+- **Última revisión:** 2026-11-28
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -106,10 +106,10 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 - **Problema:** La integración de servicios de autenticación pesados (como Firebase Authentication) en sitios orientados a contenido estático corre el riesgo de degradar severamente el *Total Blocking Time* (TBT) y el peso del bundle inicial si el SDK se carga de forma global o en componentes que se hidratan al cargar la página. Asimismo, en arquitecturas estáticas servidas desde CDN (Cloudflare Pages / Vercel), una política de caché laxa o mal configurada puede provocar que los usuarios reciban documentos HTML desactualizados que intenten cargar fragmentos JavaScript con hashes ya purgados del servidor tras un despliegue.
 - **Solución:**
   1. **Aislamiento de Auth (implementado en `v1.3.0`):** El SDK de Firebase (`firebase@^13.4.0`) y su lógica interactiva residen exclusivamente en la isla reactiva `AuthIsland.jsx` (`~113.15 KB` compilados en `dist/_astro/`) montada con `client:load` únicamente en la ruta `/login` (protegida con `<meta name="robots" content="noindex, nofollow">`). Todas las 20 rutas restantes del portal (`/`, `/blog`, `/blog/[slug]`, `/servicios`, `/contacto`, `/404`) permanecen con **0 KB de JavaScript de Firebase**.
-  2. **Estrategia de caché CDN multi-proveedor (`public/_headers` y `vercel.json`):** Se materializó la regla de cabeceras inmutables para ambos ecosistemas principales sin *vendor lock-in*:
-     - Activos generados con hash en `/_astro/*`: `Cache-Control: public, max-age=31536000, immutable` (1 año de caché en navegador y CDN sin riesgo de colisión, pues cada cambio de código o imagen altera su hash).
-     - Documentos HTML y sitemap: `Cache-Control: public, max-age=0, must-revalidate` para HTML y `max-age=3600, must-revalidate` para `sitemap.xml`, garantizando que cualquier actualización o despliegue en producción sea visible de inmediato por los usuarios y rastreadores de búsqueda.
-     - **Resolución de divergencia entre plataformas:** Cloudflare Pages exige un archivo plano `_headers` dentro del directorio de salida (`dist/_headers`, copiado automáticamente por Astro desde `public/_headers`), mientras que Vercel ignora `_headers` y exige un manifiesto JSON en la raíz (`vercel.json`) con patrones de expresión regular (`/_astro/(.*)` y `/(.*)\\.html`). Mantener ambos archivos sincronizados permite desplegar en cualquiera de las dos redes globales con cero configuración manual.
+  2. **Estrategia de caché CDN multi-proveedor y ajuste específico para Cloudflare Pages (`public/_headers`, `vercel.json`, `.node-version`):** Se materializó la regla de cabeceras inmutables sin *vendor lock-in* y se corrigieron dos requisitos reales de despliegue antes de conectar Cloudflare Pages:
+     - **Activos inmutables (`/_astro/*`):** `Cache-Control: public, max-age=31536000, immutable` (1 año de caché en navegador y CDN sin riesgo de colisión, pues cada cambio de código o imagen altera su hash).
+     - **Rutas limpias HTML y sitemap:** `Cache-Control: public, max-age=0, must-revalidate` para rutas limpias y `max-age=3600, must-revalidate` para `/sitemap.xml`, garantizando actualizaciones inmediatas tras cada despliegue.
+     - **Resolución de divergencia entre plataformas y evaluación secuencial en `_headers`:** Cloudflare Pages lee `dist/_headers` evaluando las reglas sobre la **URL entrante** en orden secuencial (de arriba hacia abajo) y concatenando cabeceras coincidentes. Debido a que Astro sirve rutas limpias (`/`, `/blog`, `/servicios`), un patrón `/*.html` no coincide con las peticiones reales, mientras que `/*` sin limpieza previa concatenaría `Cache-Control` en `/_astro/*` y `/sitemap.xml`. Por ello `public/_headers` declara `/*` primero y desacopla explícitamente con `! Cache-Control` antes de fijar las directivas de `/_astro/*` y `/sitemap.xml`. Asimismo, se añadió `.node-version` (`22.23.4`) para garantizar el cumplimiento de `node >=22.23.4` exigido por `astro@7.4.5`, manteniendo `vercel.json` en raíz como alternativa portable.
 
 ### 4.9. Control de calidad integral (QA), estabilidad visual y página 404 (v1.2.2)
 - **Problema:** Tras verificar que `npm run build`, `npm run lint` y Lighthouse arrojaban resultados exitosos, una auditoría técnica y visual exhaustiva sobre las 21 rutas en escritorio (`1280×800`) y móvil (`375×812`) destapó siete anomalías que las herramientas automáticas no pueden detectar:
