@@ -7,7 +7,7 @@ Guía operativa autocontenida para retomar el proyecto sin volver a analizar ni 
 ## Arranque rápido para la próxima sesión
 
 1. Comprobar estado local: `git status --short` y `git log -n 3 --oneline`.
-2. Tener a mano los datos de entrada de la única unidad pendiente (**TODO 1 — Producción y Dominio**): elección de CDN (Cloudflare Pages o Vercel) y acceso DNS de `nutricionalcoach.com`.
+2. Tener a mano el acceso al panel de **Cloudflare Pages** (o credenciales de CLI) y las 6 claves `PUBLIC_FIREBASE_*` de `.env` local para ejecutar el **TODO 1** (y acceso DNS de `nutricionalcoach.com` si ya se va a enlazar dominio propio).
 3. Ejecutar el despliegue, validar cabeceras CDN, `/login` y Lighthouse en producción real, actualizar los documentos indicados en el **Mapa documental** y cerrar **`v1.4.0`** en 1 commit atómico.
 
 ---
@@ -30,7 +30,8 @@ Guía operativa autocontenida para retomar el proyecto sin volver a analizar ni 
 ### TODO 1 — Despliegue en Cloudflare Pages y Dominio (Paso 4.2 → `v1.4.0`)
 
 - **Plataforma elegida:** **Cloudflare Pages (plan gratuito)** (`public/_headers` y `.node-version` `22.23.4` ya preparados en el repo).
-- **Entrada requerida:** conexión del repositorio desde [Cloudflare Dashboard](https://dash.cloudflare.com/) (y acceso DNS a `nutricionalcoach.com` cuando se enlace el dominio propio; actualmente `nutricionalcoach.com` no tiene registros DNS activos, por lo que la primera verificación puede hacerse sobre `<proyecto>.pages.dev`).
+- **Estado comprobado:** ni `nutrition-blog.pages.dev` ni `nutricionalcoach.com` resuelven todavía y no hay CLI de Cloudflare (`cf` o `wrangler`) instalada en local; la primera publicación y validación se hará sobre `<proyecto>.pages.dev` hasta enlazar el dominio propio.
+- **Entrada requerida:** conexión del repositorio desde [Cloudflare Dashboard](https://dash.cloudflare.com/) (recomendado para CI/CD automático en cada `git push`; o bien instalación opcional de `cf` / `wrangler` en local si se prefiere publicar por terminal) y acceso DNS a `nutricionalcoach.com` cuando se enlace el dominio propio.
 - **Nota técnica previa:** `astro.config.mjs` define `site: 'https://nutricionalcoach.com'`, `public/robots.txt` declara `Disallow: /login` + `Sitemap`, y `src/pages/sitemap.xml.js` genera las 19 URLs canónicas automáticamente.
 - **Pasos de ejecución:**
   1. En Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**, conectar `Alvar0dev/nutrition-blog` (rama `main`, comando de build `npm run build`, directorio de salida `dist`).
