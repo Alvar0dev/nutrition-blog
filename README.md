@@ -1,6 +1,6 @@
 # Nutricional Coach — Plataforma Web (Astro Islands)
 
-Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Aguilar)**, construido sobre **Astro 7**, **React 18** (arquitectura de islas) y **Tailwind CSS 3**. Diseñado para ofrecer carga instantánea (cero JavaScript por defecto en vistas de contenido), SEO técnico completo en español y **100/100 en Lighthouse Performance y SEO**.
+Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Aguilar)**, construido sobre **Astro 7**, **React 18** (arquitectura de islas) y **Tailwind CSS 3**, desplegado en producción sobre **Cloudflare Workers Static Assets** ([https://nutrition-blog.adevdam.workers.dev](https://nutrition-blog.adevdam.workers.dev)). Diseñado para ofrecer carga instantánea (cero JavaScript por defecto en vistas de contenido), SEO técnico completo en español y **100/100 en Lighthouse Performance, Best Practices y SEO** en móvil y escritorio.
 
 ---
 
@@ -24,7 +24,12 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
    npm test
    npm run lint
    ```
-5. **Configurar variables de Firebase Auth (opcional en local hasta activar el portal):**
+5. **Publicar en producción (Cloudflare Workers Static Assets):**
+   ```bash
+   npx cf auth login
+   npm run deploy
+   ```
+6. **Configurar variables de Firebase Auth (necesarias para el portal `/login`):**
    Copiar `.env.example` a `.env` y rellenar las claves `PUBLIC_FIREBASE_*` siguiendo la guía paso a paso en [`docs/FIREBASE_TUTORIAL.md`](docs/FIREBASE_TUTORIAL.md).
 
 ---
@@ -40,7 +45,7 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 | **SEO y Datos Estructurados** | `<html lang="es">`, URLs canónicas, Open Graph (`es_ES`), Twitter Cards, Schema.org JSON-LD (`HealthAndBeautyBusiness` + `Person`), `sitemap.xml` dinámico y `robots.txt`. | [`src/components/BaseHead.astro`](src/components/BaseHead.astro) |
 | **Portal Clientes (Auth)** | Isla `AuthIsland.jsx` (`client:load`) con Firebase Auth aislada en `/login` (`noindex`), manteniendo `AuthPlaceholder.jsx` estático (0 KB JS) en `/contacto`. | [`src/components/AuthIsland.jsx`](src/components/AuthIsland.jsx), [`src/lib/firebase.js`](src/lib/firebase.js) |
 | **Pruebas Unitarias** | Validación de formularios, detección de placeholders y mapeo de errores Firebase en español ejecutados con el runner nativo `node --test`. | [`tests/auth.test.js`](tests/auth.test.js), [`src/lib/authHelpers.js`](src/lib/authHelpers.js) |
-| **Caché CDN y Runtime** | Reglas multi-proveedor (`public/_headers` con `/*` + `! Cache-Control` para Cloudflare Pages y `vercel.json` para Vercel) con caché inmutable de 1 año en `/_astro/*`, revalidación en rutas limpias y `.node-version` (`22.23.4`). | `public/_headers`, `vercel.json`, `.node-version` |
+| **Caché CDN y Despliegue** | Despliegue estático puro en **Cloudflare Workers Static Assets** (`cloudflare.config.ts` con `drop-trailing-slash` y `404-page`, `cf deploy ./dist`), reglas `public/_headers` (`/*` + `! Cache-Control`), `.node-version` (`22.23.4`) y `vercel.json` como alternativa portable. | [`cloudflare.config.ts`](cloudflare.config.ts), `public/_headers`, `vercel.json`, `.node-version` |
 | **Control de Calidad (QA)** | Auditoría técnica y visual sobre las 21 rutas estáticas (escritorio `1280×800` y móvil `375×812`), corrección de proporciones del logo, navegación fluida y WCAG 2.1 AA. | [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md) |
 
 ---
@@ -50,9 +55,10 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 ```text
 nutrition-blog/
 ├── .env.example                     # Plantilla de variables públicas PUBLIC_FIREBASE_*
-├── .node-version                    # Versión Node.js LTS (22.23.4) para build en Cloudflare Pages
-├── plan.md                          # Guía rápida de continuación y tareas pendientes de Fase 2
+├── .node-version                    # Versión Node.js LTS (22.23.4) para builds en CI/CDN
+├── plan.md                          # Estado verificado y acciones operativas del proyecto
 ├── astro.config.mjs                 # Configuración de Astro 7, React y dominios de imágenes
+├── cloudflare.config.ts             # Configuración Workers Static Assets (drop-trailing-slash, 404-page)
 ├── tailwind.config.js               # Tema visual (colores corporativos y familias tipográficas)
 ├── postcss.config.js                # Pipeline PostCSS (Tailwind CSS + Autoprefixer)
 ├── vercel.json                      # Cabeceras HTTP de caché inmutable y revalidación para Vercel
@@ -64,7 +70,7 @@ nutrition-blog/
 │   ├── PLAN_FASE_2_EJECUCION.md
 │   └── QA_AUDIT.md
 ├── public/
-│   ├── _headers                     # Cabeceras HTTP de caché inmutable para Cloudflare Pages
+│   ├── _headers                     # Cabeceras HTTP de caché inmutable para Cloudflare
 │   ├── favicon.svg
 │   └── robots.txt
 ├── tests/
@@ -102,15 +108,16 @@ nutrition-blog/
 
 ---
 
-## Métricas de Rendimiento Verificadas (Lighthouse)
+## Métricas de Rendimiento Verificadas en Producción (Lighthouse)
 
-Resultados medidos sobre el build de producción (`dist/`):
+Resultados medidos en vivo sobre **`https://nutrition-blog.adevdam.workers.dev`** (Cloudflare Workers Static Assets, HTTP/3, TTFB `40–50 ms`):
 
-| Ruta | Performance | SEO | FCP | LCP | TBT | CLS |
-|---|---:|---:|---:|---:|---:|---:|
-| `/` | **100** | **100** | `0.2 s` | `0.5 s` | `0 ms` | `0.015` |
-| `/blog` | **100** | **100** | `0.2 s` | `0.5 s` | `0 ms` | `0.000` |
-| `/contacto` | **100** | **100** | `0.2 s` | `0.4 s` | `0 ms` | `0.005` |
-| `/servicios` | **100** | **100** | `0.2 s` | `0.4 s` | `0 ms` | `0.001` |
+| Ruta (Factor de forma) | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/` (Móvil) | **100** | **100** | **100** | **100** | `1.0 s` | `1.4 s` | `0 ms` | `0.017` |
+| `/` (Escritorio) | **100** | `95` | **100** | **100** | `0.2 s` | `0.3 s` | `0 ms` | `0.016` |
+| `/blog` (Móvil) | **100** | `96` | **100** | **100** | `0.8 s` | `1.5 s` | `0 ms` | `0.002` |
+| `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0.003` |
+| `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0.006` |
 
 Para ver el detalle completo de compresión de imágenes consulta [`docs/PERFORMANCE_AUDIT.md`](docs/PERFORMANCE_AUDIT.md), el informe de calidad y maquetación en [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md), la hoja de ruta en [`docs/POST_PRODUCTION_ROADMAP.md`](docs/POST_PRODUCTION_ROADMAP.md), el plan operativo de trabajo en [`docs/PLAN_FASE_2_EJECUCION.md`](docs/PLAN_FASE_2_EJECUCION.md), la guía rápida de continuación en [`plan.md`](plan.md) y el historial de versiones en [`CHANGELOG.md`](CHANGELOG.md).

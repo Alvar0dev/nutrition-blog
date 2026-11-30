@@ -1,10 +1,10 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.3.2`), junto con el resumen de tareas pendientes.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.0`), incluyendo el despliegue verificado en producción global sobre **Cloudflare Workers Static Assets**.
 
 ---
 
-## 1. Resumen de Estado (`v1.3.2`)
+## 1. Resumen de Estado (`v1.4.0`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 | **Media (P2)** | **Arquitectura de Islas** | `AuthPlaceholder.jsx` se hidrataba con `client:load` para renderizar un `<div>` vacío. | **Completado** | Renderizado estático (0 JS en cliente) de `AuthPlaceholder.jsx` en `/contacto` y `/login` hasta que se habilite Firebase Auth. |
 | **Media (P2)** | **Conversión & Formularios** | `ContactForm.jsx` prevenía el envío (`e.preventDefault()`) sin feedback ni canal de salida. | **Completado** | Validación de campos, estado de confirmación accesible (`role="status"`, `aria-live="polite"`) y despacho directo pre-formateado por WhatsApp o Email. |
 | **Media (P2)** | **Pie de Página & Tipografía** | Logo duplicado en `Footer.astro`, salto de jerarquía `<h4>` y peso único 400 en Poppins. | **Completado** | Jerarquía semántica `<h2>` en `Footer.astro`, enlace directo a WhatsApp, eliminación de logo redundante e importación de pesos `400`, `600` y `700` de `@fontsource/poppins`. |
-| **Media (P2)** | **Caché CDN & Despliegue** | Sin reglas explícitas de caché HTTP para proteger activos con hash ni forzar revalidación de HTML tras cada deploy. | **Completado (`v1.2.1`)** | Configuración multi-CDN mediante `public/_headers` (Cloudflare Pages, emitido en `dist/_headers`) y `vercel.json` (Vercel) con caché inmutable de 1 año en `/_astro/*` y revalidación en HTML/sitemap. |
+| **Media (P2)** | **Caché CDN & Despliegue** | Sin reglas explícitas de caché HTTP ni despliegue en producción edge verificado. | **Completado (`v1.4.0`)** | Publicado en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`) con `cloudflare.config.ts` (`drop-trailing-slash`, `404-page`), `cf deploy ./dist`, `public/_headers` verificado en vivo (`CF-Cache-Status: HIT`, HTTP/3) y `vercel.json` como alternativa portable. |
 | **Baja (P3)** | **Higiene de Dependencias** | Paquetes y activos huérfanos del boilerplate anterior (`@heroicons/react`, `react.svg`, etc.). | **Completado** | Limpieza de `package.json`, `eslint.config.js`, `tailwind.config.js` y eliminación de activos fantasma en `src/assets/`. |
 
 ---
@@ -51,9 +51,9 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 - **Por qué:** Un portal de coaching nutricional necesita posicionarse como autoridad frente a Google. Mantener enlaces salientes a portales de terceros desperdiciaba el potencial de captación orgánica por palabras clave específicas de nutrición deportiva y recomposición corporal.
 - **Cómo se resolvió:** Se implementó la nueva Content Layer API de Astro 7 (`src/content.config.ts`) con el cargador `glob` y validación estricta por esquemas Zod. Se redactaron 9 artículos técnicos originales en Markdown (`src/content/blog/`), una plantilla de lectura enriquecida con metadatos Open Graph y Schema.org `BlogPosting` (`src/pages/blog/[slug].astro`), utilidades centralizadas de tiempo de lectura y filtrado (`src/lib/posts.js`) y sitemap automático sincronizado con 19 URLs canónicas.
 
-### 2.7. Estrategia de Caché Inmutable, Portabilidad Multi-CDN y Preparación Cloudflare Pages (`v1.2.1` → pre-despliegue)
-- **Por qué:** En despliegues continuos sobre CDNs globales (Cloudflare Pages o Vercel), una política de caché genérica puede servir HTML desfasado que apunte a archivos CSS/JS/WebP con hashes ya eliminados, o cachear excesivamente el contenido dinámico impidiendo que las actualizaciones del blog se reflejen al instante. Además, cada proveedor utiliza convenciones distintas: Cloudflare Pages evalúa `dist/_headers` secuencialmente sobre la URL entrante (donde las páginas de Astro usan rutas limpias sin `.html` y las reglas solapadas concatenan `Cache-Control` salvo que se limpien con `! Cache-Control`), mientras que Vercel ignora `_headers` y exige `vercel.json` en la raíz con patrones regex. Adicionalmente, Astro `7.4.5` requiere `node >=22.23.4`.
-- **Cómo se resolvió:** Se configuró `public/_headers` con `/*` (`max-age=0, must-revalidate`) como base para rutas limpias y desacoplamiento explícito (`! Cache-Control`) antes de fijar `max-age=31536000, immutable` en `/_astro/*` y `max-age=3600, must-revalidate` en `/sitemap.xml`, se añadió `.node-version` (`22.23.4`) en la raíz del proyecto y se mantuvo `vercel.json` como respaldo portable. De este modo se evita la concatenación de cabeceras, se asegura el runtime compatible en Cloudflare Pages y se eliminan activos rotos tras cada despliegue.
+### 2.7. Estrategia de Caché Inmutable, Despliegue en Cloudflare Workers Static Assets y Portabilidad Multi-CDN (`v1.2.1` → `v1.4.0`)
+- **Por qué:** En despliegues continuos sobre CDNs globales, una política de caché genérica puede servir HTML desfasado que apunte a archivos CSS/JS/WebP con hashes ya eliminados, mientras que usar autodetección SSR en Astro introduciría `@astrojs/cloudflare` y runtime innecesario para un sitio 100% estático. Además, Cloudflare evalúa `dist/_headers` secuencialmente sobre la URL entrante (concatenando `Cache-Control` si no se desacopla con `! Cache-Control`), y Astro genera `dist/<ruta>/index.html` mientras las URLs canónicas del sitemap omiten la barra final.
+- **Cómo se resolvió:** Se configuró `cloudflare.config.ts` sin `entrypoint` (`htmlHandling: 'drop-trailing-slash'`, `notFoundHandling: '404-page'`) junto al script `npm run deploy` (`npm run build && cf deploy ./dist` con `cf@^1.0.0-rc.6`), desplegando los 94 activos estáticos (`0.00 KiB` de código Worker) en **`https://nutrition-blog.adevdam.workers.dev`**. Se verificaron en vivo `Cache-Control: public, max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`, `max-age=0, must-revalidate` en rutas limpias (HTTP `200` directo sin redirecciones), HTTP `404` en `/_headers` y plantilla corporativa `404.html`, manteniendo `.node-version` (`22.23.4`) y `vercel.json` como respaldo portable.
 
 ### 2.8. Control de Calidad Integral (QA), Estabilidad Visual y Experiencia de Usuario (`v1.2.2`)
 - **Por qué:** Los pipelines de integración continua estándar (`npm run build`, `npm run lint` y auditorías Lighthouse en reposo) evalúan la corrección sintáctica, dependencias y tiempos de carga pasivos, pero son ciegos ante fallos de recorte de imagen por discrepancias de relación de aspecto, desbordamientos de layout verticales, colapso de rejillas en viewports móviles reducidos, omisión de manejadores de eventos dinámicos y validaciones de formulario ante entradas anómalas.
@@ -77,8 +77,10 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 
 ---
 
-## 3. Próximos Pasos (Resumen)
+## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.0`)
 
-Con el portal `/login` (`v1.3.1`) validado en vivo, el pie de página y Schema.org saneados (`v1.3.2`), **21 páginas estáticas** compilando limpiamente, `npm run lint` sin errores y `4/4` pruebas unitarias en verde, solo resta **1 tarea pendiente** para cerrar la Fase 2 (detalle paso a paso en [`plan.md`](../plan.md) y [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)):
+Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el portal `/login` y las auditorías **Lighthouse** verificados en producción real (`100/100` en Performance, Best Practices y SEO; `TBT 0 ms`; `TTFB 40–50 ms`), todos los objetivos de código e infraestructura de la **Fase 2** quedan cerrados (detalle completo en [`plan.md`](../plan.md) y [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)):
 
-1. **Despliegue en Cloudflare Pages y Validación en Vivo (Paso 4.2 → `v1.4.0`):** Conectar `Alvar0dev/nutrition-blog` a **Cloudflare Pages** (plan gratuito, con `public/_headers` y `.node-version` `22.23.4` ya listos), cargar las 6 variables `PUBLIC_FIREBASE_*`, autorizar `<proyecto>.pages.dev` (y `nutricionalcoach.com` / `www.nutricionalcoach.com` cuando se configure el DNS) en Firebase Console, verificar cabeceras edge (`curl -sSI`), `/404`, `/login` y ejecutar Lighthouse sobre la URL publicada.
+1. **Autorización de dominio en Firebase Console (acción de consola):** añadir `nutrition-blog.adevdam.workers.dev` en *Authentication → Settings → Authorized domains* para habilitar el popup de Google OAuth sobre el origen `workers.dev`.
+2. **Dominio propio `nutricionalcoach.com` (acción DNS/consola):** vincular `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* en Cloudflare Workers y en *Authorized domains* de Firebase cuando el DNS esté disponible.
+3. **Pulido opcional (Fase 3):** mejorar el contraste de `text-primary` en el enlace activo del `Navbar` en escritorio (`a11y 95`) y en el enlace *Leer más* de `/blog` (`a11y 96`), y añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen.

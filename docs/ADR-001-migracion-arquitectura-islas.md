@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado e implementado (`v1.3.2`, pre-despliegue Cloudflare Pages listo)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-11-28
+- **Última revisión:** 2026-11-30
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -148,22 +148,37 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   1. **Paridad 1:1 entre UI y JSON-LD:** Al decidir no publicar Instagram ni LinkedIn por el momento, se eliminaron ambos enlaces placeholder de `src/components/Footer.astro`, dejando exclusivamente el enlace activo de WhatsApp (`https://wa.me/34655397061`) en correspondencia exacta con `sameAs` en `src/components/BaseHead.astro` (`0` apariciones de `instagram.com`/`linkedin.com` en los 21 HTML de `dist/` y JSON-LD validado).
   2. **Fuente única de verdad documental:** Se consolidó el seguimiento operativo de Fase 2 en `docs/PLAN_FASE_2_EJECUCION.md` y se creó `plan.md` en la raíz como guía rápida autocontenida de continuación, eliminando las listas duplicadas y referencias frágiles por línea en `docs/QA_AUDIT.md`.
 
+### 4.12. Despliegue en producción sobre Cloudflare Workers Static Assets (`v1.4.0`)
+- **Problema:** Al publicar el sitio estático con la CLI oficial de Cloudflare (`cf`) aparecieron cuatro fricciones técnicas concretas:
+  1. **Resolución de versión en npm y `postinstall` de `workerd`:** `npm install cf` bajo Node `24.21.0` resolvió inicialmente `0.15.0` (que carece de `cf deploy ./dist` y del soporte completo de `cloudflare.config.ts`) en lugar de `1.0.0-rc.6` (`latest`, que declara `engines` `^22.23.0 || ^24.22.0 || ^26.12.0`). Además, `npm 12` bloqueó el script `postinstall` de `workerd` (irrelevante para despliegues `assets-only` con `cf deploy ./dist`, que no requieren runtime local).
+  2. **Auto-configuración SSR indeseada incluso en `--dry-run`:** Ejecutar `cf deploy --dry-run` sin directorio ni `cloudflare.config.ts` dispara la autodetección de Astro invocando `astro add cloudflare`, lo que modifica dependencias para añadir `@astrojs/cloudflare` y `wrangler` asumiendo renderizado en servidor innecesario para un portal 100% pre-renderizado.
+  3. **Desajuste de barras finales y página 404:** Astro compila rutas como `dist/blog/index.html` mientras el sitemap y los enlaces internos emplean rutas limpias sin barra final (`/blog`, `/servicios`). Con el ajuste por defecto `auto-trailing-slash`, el edge emitiría redirecciones `307` en cada visita; además, sin `notFoundHandling: '404-page'`, las rutas inexistentes no servirían `dist/404.html`.
+  4. **Origen nuevo en Firebase OAuth:** Al estrenar `https://nutrition-blog.adevdam.workers.dev`, el acceso Email/Contraseña funcionó extremo a extremo contra Firebase pero Google OAuth devolvió `auth/unauthorized-domain` hasta autorizar dicho subdominio en Firebase Console.
+- **Solución:**
+  1. Se instaló `cf@^1.0.0-rc.6` como `devDependency`, se añadió `.cloudflare` a `.gitignore` y `eslint.config.js` y se creó `cloudflare.config.ts` sin `entrypoint` (`name: 'nutrition-blog'`, `compatibilityDate: '2026-11-30'`, `assets: { htmlHandling: 'drop-trailing-slash', notFoundHandling: '404-page' }`) junto al script `"deploy": "npm run build && cf deploy ./dist"`.
+  2. El despliegue subió los **94 activos estáticos** (`0.00 KiB` de código Worker) a **`https://nutrition-blog.adevdam.workers.dev`**, verificando en producción real HTTP/3 (`alt-svc: h3`), `Cache-Control: public, max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`, HTTP `200` directo sin redirecciones en todas las rutas canónicas, HTTP `404` en `/_headers` y plantilla corporativa `404.html`.
+  3. Se conservaron `.node-version` (`22.23.4`) y `vercel.json` para mantener portabilidad multi-CDN, y se documentaron como acciones de consola pendientes el registro de `nutrition-blog.adevdam.workers.dev` en *Authorized domains* de Firebase y el posterior enlace DNS de `nutricionalcoach.com`.
+
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.3.2`)
+## 5. Métricas consolidadas del sistema (`v1.4.0` — Producción real en Cloudflare)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **Lighthouse Performance** | **100/100** (`/`, `/blog`, `/contacto`, `/servicios`) | Óptimo |
-| **Lighthouse SEO** | **100/100** en todas las rutas públicas | Óptimo |
-| **First Contentful Paint (FCP)** | `0.2 s` | Instantáneo |
-| **Largest Contentful Paint (LCP)** | `0.4 s – 0.5 s` | Excelente |
-| **Total Blocking Time (TBT)** | `0 ms` (rutas estáticas) | Sin bloqueo |
-| **Cumulative Layout Shift (CLS)** | `0 – 0.015` | Sin saltos visuales |
-| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** peticiones en `/` y `/blog`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`) | Aislado y verificado en vivo |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3) | En vivo |
+| **Lighthouse Performance (Móvil y Escritorio)** | **100/100** (`/`, `/blog`, `/servicios`, `/contacto`) | Óptimo |
+| **Lighthouse Best Practices & SEO** | **100/100** en todas las rutas auditadas | Óptimo |
+| **Lighthouse Accessibility** | **100/100** (`/` móvil, `/servicios`, `/contacto`); `96` `/blog` móvil, `95` `/` escritorio | Verificado |
+| **TTFB Edge (Cloudflare)** | `40 ms – 50 ms` | Instantáneo |
+| **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s – 1.0 s` (móvil) | Excelente |
+| **Largest Contentful Paint (LCP)** | `0.3 s` (escritorio) / `1.4 s – 1.5 s` (móvil) | Excelente |
+| **Total Blocking Time (TBT)** | `0 ms` en todas las rutas (móvil y escritorio) | Sin bloqueo |
+| **Cumulative Layout Shift (CLS)** | `0.002 – 0.017` | Sin saltos visuales |
+| **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
+| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`) | Aislado y verificado en vivo |
 | **Pruebas unitarias (`npm test`)** | **4/4** (`node --test`, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
-| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) en `~1.8 s` | SSG de alta velocidad |
+| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **94 activos** desplegados en Cloudflare | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap** | **19 URLs** canónicas con `lastmod` dinámico | 100% indexable |
+| **URLs públicas en Sitemap** | **19 URLs** canónicas con `lastmod` dinámico (`Cache-Control: max-age=3600`) | 100% indexable |
 

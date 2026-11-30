@@ -1,74 +1,67 @@
-# Plan de Continuación — Nutricional Coach (Fase 2)
+# Plan de Continuación — Nutricional Coach (Fase 2 Completada — `v1.4.0`)
 
-Guía operativa autocontenida para retomar el proyecto sin volver a analizar ni reprocesar el plan. Con el portal de clientes `/login` validado en vivo (`v1.3.1`) y los enlaces sociales placeholder eliminados (`v1.3.2`), solo resta **1 unidad de trabajo** para cerrar la Fase 2 y publicar **`v1.4.0`** en producción.
-
----
-
-## Arranque rápido para la próxima sesión
-
-1. Comprobar estado local: `git status --short` y `git log -n 3 --oneline`.
-2. Tener a mano el acceso al panel de **Cloudflare Pages** (o credenciales de CLI) y las 6 claves `PUBLIC_FIREBASE_*` de `.env` local para ejecutar el **TODO 1** (y acceso DNS de `nutricionalcoach.com` si ya se va a enlazar dominio propio).
-3. Ejecutar el despliegue, validar cabeceras CDN, `/login` y Lighthouse en producción real, actualizar los documentos indicados en el **Mapa documental** y cerrar **`v1.4.0`** en 1 commit atómico.
+Guía operativa autocontenida del estado actual del proyecto. Con el despliegue en producción real sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras HTTP edge, el portal `/login` y las auditorías **Lighthouse** verificados en vivo, la **Fase 2 queda completada en `v1.4.0`**.
 
 ---
 
-## Estado actual verificado (`v1.3.2`)
+## Estado actual verificado (`v1.4.0`)
 
 | Módulo | Versión / Estado | Evidencia principal |
 |---|---|---|
 | Blog interno (Astro Content Layer API, 9 artículos, sitemap 19 URLs) | Completado (`v1.2.0`) | `src/content.config.ts`, `src/pages/blog/[slug].astro`, `src/pages/sitemap.xml.js` |
-| Cabeceras HTTP de caché inmutable multi-CDN y runtime de build | Completado (`v1.2.1` + prep Cloudflare Pages) | `public/_headers` (`/*` + `! Cache-Control` para rutas limpias), `.node-version` (`22.23.4`), `vercel.json` |
+| Cabeceras HTTP de caché inmutable multi-CDN y runtime de build | Completado (`v1.2.1` + `v1.4.0`) | `public/_headers` (`/*` + `! Cache-Control` para rutas limpias), `.node-version` (`22.23.4`), `vercel.json`, `cloudflare.config.ts` |
 | Auditoría visual/accesibilidad QA (7 hallazgos + página 404) | Completado (`v1.2.2`) | `src/pages/404.astro`, `docs/QA_AUDIT.md` |
 | Portal de clientes Firebase Auth en `/login` + cierre operativo en vivo | Completado (`v1.3.1`) | `src/components/AuthIsland.jsx`, `src/lib/authHelpers.js`, `tests/auth.test.js` (`4/4`), 0 KB Firebase en 20 rutas públicas |
 | Identidad y redes oficiales (Paso 1) | Completado (`v1.3.2`) | Eliminados placeholders de Instagram/LinkedIn en `src/components/Footer.astro`; paridad 1:1 con WhatsApp en `sameAs` (`src/components/BaseHead.astro`) |
-| **TODO 1 — Despliegue en Cloudflare Pages y validación en vivo (Paso 4.2)** | **Pendiente (`v1.4.0`)** | Elegido **Cloudflare Pages (gratis)** y repo listo en `origin/main`; falta conectar proyecto en dashboard, cargar env vars, autorizar dominio en Firebase y validar en vivo (`nutricionalcoach.com` aún sin DNS) |
+| Despliegue en Cloudflare Workers Static Assets y validación en vivo (Paso 4.2) | **Completado (`v1.4.0`)** | Publicado en `https://nutrition-blog.adevdam.workers.dev` (`cloudflare.config.ts`, `cf deploy ./dist`, `0.00 KiB` Worker JS, 94 activos, HTTP/3, `CF-Cache-Status: HIT`, Lighthouse 100/100 Performance/BP/SEO) |
 
 ---
 
-## Unidad pendiente para cerrar Fase 2
+## Verificación en producción real (`https://nutrition-blog.adevdam.workers.dev`)
 
-### TODO 1 — Despliegue en Cloudflare Pages y Dominio (Paso 4.2 → `v1.4.0`)
-
-- **Plataforma elegida:** **Cloudflare Pages (plan gratuito)** (`public/_headers` y `.node-version` `22.23.4` ya preparados en el repo).
-- **Estado comprobado:** ni `nutrition-blog.pages.dev` ni `nutricionalcoach.com` resuelven todavía y no hay CLI de Cloudflare (`cf` o `wrangler`) instalada en local; la primera publicación y validación se hará sobre `<proyecto>.pages.dev` hasta enlazar el dominio propio.
-- **Entrada requerida:** conexión del repositorio desde [Cloudflare Dashboard](https://dash.cloudflare.com/) (recomendado para CI/CD automático en cada `git push`; o bien instalación opcional de `cf` / `wrangler` en local si se prefiere publicar por terminal) y acceso DNS a `nutricionalcoach.com` cuando se enlace el dominio propio.
-- **Nota técnica previa:** `astro.config.mjs` define `site: 'https://nutricionalcoach.com'`, `public/robots.txt` declara `Disallow: /login` + `Sitemap`, y `src/pages/sitemap.xml.js` genera las 19 URLs canónicas automáticamente.
-- **Pasos de ejecución:**
-  1. En Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**, conectar `Alvar0dev/nutrition-blog` (rama `main`, comando de build `npm run build`, directorio de salida `dist`).
-  2. En **Settings → Environment variables** (Production y Preview), cargar las 6 variables `PUBLIC_FIREBASE_*` copiando sus valores desde `.env` local. *(Si se añaden después del primer build, ejecutar **Retry deployment** para que Vite las incruste en `/login`).*
-  3. Añadir en **Firebase Console → Authentication → Settings → Authorized domains** el subdominio asignado `<proyecto>.pages.dev` (y `nutricionalcoach.com` + `www.nutricionalcoach.com` cuando se configure el dominio).
-  4. *(Cuando esté disponible el dominio)* Configurar DNS (`CNAME` para `www.nutricionalcoach.com` y `A` / aplanamiento CNAME para raíz) y verificar redirección HTTPS + HTTP/3.
-- **Verificación obligatoria en producción real (`curl -sSI` sobre `<url>`):**
-  - Rutas limpias (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`) → cabecera única `Cache-Control: public, max-age=0, must-revalidate` (sin concatenación).
-  - Activo con hash `/_astro/<archivo>` → HTTP `200` y cabecera única `Cache-Control: public, max-age=31536000, immutable`.
-  - `/sitemap.xml` → HTTP `200` y `Cache-Control: public, max-age=3600, must-revalidate` (19 URLs).
-  - `/robots.txt` → HTTP `200`; `/_headers` → HTTP `404` (no expuesto); ruta inexistente (`/ruta-inexistente`) → HTTP `404` con plantilla corporativa.
-  - Flujo real en `/login` (Email/Contraseña + Google) y auditoría **Lighthouse** sobre la URL pública (`/`, `/blog`, `/servicios`, `/contacto`).
-- **Documentación a actualizar al cerrar esta unidad:** `plan.md`, `docs/PLAN_FASE_2_EJECUCION.md`, `docs/POST_PRODUCTION_ROADMAP.md`, `docs/PERFORMANCE_AUDIT.md`, `docs/ADR-001-migracion-arquitectura-islas.md`, `README.md`, `CHANGELOG.md` (`[1.4.0]`), `package.json` y `package-lock.json` (`1.4.0`).
-- **Commit propuesto:** `docs(deploy): record production rollout, live Lighthouse audit, and close Phase 2`
+- **Arquitectura edge:** despliegue estático puro (*assets-only Worker*, `0.00 KiB` de código Worker, `94` activos subidos) configurado en `cloudflare.config.ts` con `htmlHandling: 'drop-trailing-slash'` y `notFoundHandling: '404-page'`, ejecutable con `npm run deploy` (`npm run build && cf deploy ./dist`).
+- **Cabeceras HTTP y enrutamiento edge (`curl -sSI`):**
+  - `/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/contacto`, `/login` → HTTP `200`, `Cache-Control: public, max-age=0, must-revalidate`, `alt-svc: h3=":443"; ma=86400`.
+  - `/blog/` → HTTP `307` hacia `/blog` (URL canónica sin barra final).
+  - `/_astro/*` (`Layout.*.css`, `Navbar.*.js`) → HTTP `200`, cabecera única `Cache-Control: public, max-age=31536000, immutable` y `CF-Cache-Status: HIT`.
+  - `/sitemap.xml` → HTTP `200`, `Content-Type: application/xml`, `Cache-Control: public, max-age=3600, must-revalidate`, `19` URLs canónicas.
+  - `/robots.txt` → HTTP `200` (`Disallow: /login` + `Sitemap`).
+  - `/_headers` → HTTP `404` (no expuesto); `/ruta-inexistente` → HTTP `404` con plantilla corporativa `404.html`.
+- **Lighthouse en vivo (Chrome Headless sobre la URL de producción):**
+  - `/` (Móvil): Performance **100**, Accessibility **100**, Best Practices **100**, SEO **100** (`FCP 1.0 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0.017`, `TTFB 40 ms`).
+  - `/` (Escritorio): Performance **100**, Accessibility **95**, Best Practices **100**, SEO **100** (`FCP 0.2 s`, `LCP 0.3 s`, `TBT 0 ms`, `CLS 0.016`, `TTFB 40 ms`).
+  - `/blog` (Móvil): Performance **100**, Accessibility **96**, Best Practices **100**, SEO **100** (`FCP 0.8 s`, `LCP 1.5 s`, `TBT 0 ms`, `CLS 0.002`, `TTFB 50 ms`).
+  - `/servicios` (Móvil): Performance **100**, Accessibility **100**, Best Practices **100**, SEO **100** (`FCP 0.8 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0.003`, `TTFB 50 ms`).
+  - `/contacto` (Móvil): Performance **100**, Accessibility **100**, Best Practices **100**, SEO **100** (`FCP 0.8 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0.006`, `TTFB 50 ms`).
+- **Portal `/login` en vivo:** `AuthIsland` hidrata con `0` errores de consola y la portada mantiene `0` referencias a Firebase. El acceso por correo/contraseña completa el intercambio real con Firebase (`auth/invalid-credential` mapeado al español) y Google OAuth muestra limpiamente `auth/unauthorized-domain` hasta registrar el subdominio en Firebase Console.
 
 ---
 
-## Mejoras opcionales futuras (fuera de Fase 2)
+## Acciones operativas pendientes en consola (fuera de código) y mejoras opcionales (Fase 3)
 
-- **Redes sociales adicionales:** si más adelante se publican perfiles oficiales de Instagram o LinkedIn, añadirlos en `src/components/Footer.astro` (junto al enlace de WhatsApp con `aria-label` descriptivos y `rel="noopener noreferrer"`) y en el array `sameAs` de `src/components/BaseHead.astro`, validando el JSON-LD resultante en `https://validator.schema.org/`.
+1. **Autorizar dominio en Firebase Console (requerido para Google OAuth en producción):**
+   - Ir a **Firebase Console → Authentication → Settings → Authorized domains** y añadir `nutrition-blog.adevdam.workers.dev` (no requiere redespliegue).
+2. **Enlazar dominio propio `nutricionalcoach.com` (cuando el DNS esté disponible):**
+   - Configurar `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* del Worker `nutrition-blog` en Cloudflare, verificar redirección HTTPS/HTTP/3 y añadir ambos dominios en *Authorized domains* de Firebase Console.
+3. **Pulido opcional de contraste WCAG (Fase 3):**
+   - Ajustar el contraste de `text-primary` en el enlace activo del `Navbar` en escritorio (`a11y 95` en `/` desktop) y en el enlace *Leer más* de `/blog` (`a11y 96` en `/blog` mobile) para alcanzar `100/100` en accesibilidad en todas las vistas y factores de forma.
+4. **Redes sociales adicionales (opcional):**
+   - Si más adelante se publican perfiles oficiales de Instagram o LinkedIn, añadirlos en `src/components/Footer.astro` y en `sameAs` de `src/components/BaseHead.astro`, validando el JSON-LD en `https://validator.schema.org/`.
 
 ---
 
-## Mapa de actualización documental (sin duplicación)
+## Mapa documental (sin duplicación)
 
-Cada documento tiene una única responsabilidad para evitar copias desincronizadas del backlog:
-
-| Archivo | Rol único | Cuándo se actualiza |
-|---|---|---|
-| `plan.md` *(este archivo)* | Hoja de ejecución rápida para retomar sesiones | Al cerrar **TODO 1** (`v1.4.0`) |
-| `docs/PLAN_FASE_2_EJECUCION.md` | Fuente única de verdad del checklist, dificultades y justificación de Fase 2 | Al cerrar **TODO 1** (`v1.4.0`) |
-| `docs/POST_PRODUCTION_ROADMAP.md` | Resumen ejecutivo de estado y decisiones de producto | Al cerrar **TODO 1** (`v1.4.0`) |
-| `CHANGELOG.md` + `package.json` / `package-lock.json` | Historial de versiones (SemVer) | En **`1.4.0`** |
-| `docs/PERFORMANCE_AUDIT.md` | Métricas verificadas de Lighthouse y caché CDN | En **`v1.4.0`** (datos reales de producción) |
-| `docs/ADR-001-migracion-arquitectura-islas.md` | Decisiones arquitectónicas duraderas | En **`v1.4.0`** (CDN definitiva y métricas finales) |
-| `README.md` | Portada pública y guía rápida del repositorio | En **`v1.4.0`** (URL pública de producción y métricas finales) |
-| `docs/QA_AUDIT.md` y `docs/FIREBASE_TUTORIAL.md` | Registro histórico de QA (`v1.2.2`) y guía reutilizable de Firebase | No se tocan salvo hallazgo nuevo en producción |
+| Archivo | Rol único |
+|---|---|
+| `plan.md` *(este archivo)* | Hoja ejecutiva de estado verificado y próximos pasos operativos |
+| `docs/PLAN_FASE_2_EJECUCION.md` | Fuente única de verdad del checklist, dificultades y justificación de Fase 2 |
+| `docs/POST_PRODUCTION_ROADMAP.md` | Resumen ejecutivo de mejoras y decisiones de producto |
+| `CHANGELOG.md` + `package.json` / `package-lock.json` | Historial de versiones (SemVer) |
+| `docs/PERFORMANCE_AUDIT.md` | Métricas verificadas de Lighthouse y caché CDN en producción |
+| `docs/ADR-001-migracion-arquitectura-islas.md` | Decisiones arquitectónicas duraderas |
+| `README.md` | Portada pública, guía de desarrollo/despliegue y métricas finales |
+| `docs/QA_AUDIT.md` y `docs/FIREBASE_TUTORIAL.md` | Registro histórico de QA (`v1.2.2`) y guía reutilizable de Firebase |
 
 ---
 
@@ -78,4 +71,4 @@ Cada documento tiene una única responsabilidad para evitar copias desincronizad
 - [ ] `git diff` sin claves reales de Firebase, contraseñas ni correos privados de prueba.
 - [ ] `npm test`, `npm run lint` y `npm run build` ejecutados y en verde tras la última edición.
 - [ ] Mensaje en formato Conventional Commits sin líneas de atribución automática.
-- [ ] Este archivo (`plan.md`) y `docs/PLAN_FASE_2_EJECUCION.md` actualizados al cerrar la unidad.
+- [ ] `plan.md` y `docs/PLAN_FASE_2_EJECUCION.md` sincronizados con el estado real.

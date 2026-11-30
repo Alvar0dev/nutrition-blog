@@ -4,14 +4,22 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
-## [Unreleased]
-
-### Corregido
-- Reglas de caché en `public/_headers` para Cloudflare Pages: sustitución de `/*.html` por `/*` (`Cache-Control: public, max-age=0, must-revalidate`) con desacoplamiento explícito (`! Cache-Control`) en `/_astro/*` y `/sitemap.xml` para cubrir rutas limpias sin concatenar cabeceras.
+## [1.4.0] - 2026-11-30
 
 ### Añadido
-- Archivo `.node-version` (`22.23.4`) en la raíz del proyecto para fijar un runtime LTS compatible con `astro@7.4.5` (`node >=22.23.4`) en Cloudflare Pages.
-- Sincronización de `plan.md`, `README.md`, `docs/ADR-001-migracion-arquitectura-islas.md`, `docs/PLAN_FASE_2_EJECUCION.md` y `docs/POST_PRODUCTION_ROADMAP.md` con la elección de Cloudflare Pages (plan gratuito) y los detalles operativos de despliegue.
+- Configuración de despliegue estático `cloudflare.config.ts` para **Cloudflare Workers Static Assets** (`name: 'nutrition-blog'`, `compatibilityDate: '2026-11-30'`, `htmlHandling: 'drop-trailing-slash'`, `notFoundHandling: '404-page'`, sin `entrypoint` SSR).
+- Dependencia de desarrollo `cf@^1.0.0-rc.6` y script `npm run deploy` (`npm run build && cf deploy ./dist`) en `package.json`, junto con la exclusión de `.cloudflare` en `.gitignore` y `eslint.config.js`.
+- Archivo `.node-version` (`22.23.4`) en la raíz del proyecto para garantizar compatibilidad con `astro@7.4.5` (`node >=22.23.4`) en entornos CI/CDN.
+
+### Corregido
+- Reglas de caché en `public/_headers` para rutas limpias en Cloudflare: sustitución de `/*.html` por `/*` (`Cache-Control: public, max-age=0, must-revalidate`) con desacoplamiento explícito (`! Cache-Control`) en `/_astro/*` y `/sitemap.xml` para evitar concatenación de cabeceras.
+
+### Verificado
+- Despliegue en vivo en **`https://nutrition-blog.adevdam.workers.dev`** (`94` activos estáticos, `0.00 KiB` de código Worker, protocolo HTTP/3 `alt-svc: h3`).
+- Auditoría HTTP edge (`curl -sSI`): HTTP `200` directo sin redirecciones en `/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/contacto` y `/login`; HTTP `307` canónico de `/blog/` → `/blog`; cabecera única `Cache-Control: public, max-age=31536000, immutable` con `CF-Cache-Status: HIT` en `/_astro/*`; `/sitemap.xml` (`19` URLs, `max-age=3600`); `/robots.txt` (`200`); `/_headers` (`404`, no expuesto) y `/ruta-inexistente` (`404` con plantilla corporativa `404.html`).
+- Auditorías **Lighthouse** en producción real: **100/100** en Performance, Best Practices y SEO en `/`, `/blog`, `/servicios` y `/contacto` (`TBT 0 ms`, `TTFB 40–50 ms`; Accessibility `100` en `/` móvil, `/servicios` y `/contacto`, `96` en `/blog` móvil y `95` en `/` escritorio).
+- Portal `/login` en producción: hidratación con `0` errores de consola, `0` referencias a Firebase en `/`, intercambio real Email/Contraseña verificado contra Firebase (`auth/invalid-credential` mapeado al español) y mapeo limpio de `auth/unauthorized-domain` en Google OAuth pendiente de autorizar el dominio `workers.dev` en Firebase Console.
+- Actualización integral de `plan.md`, `README.md`, `docs/PERFORMANCE_AUDIT.md`, `docs/ADR-001-migracion-arquitectura-islas.md`, `docs/PLAN_FASE_2_EJECUCION.md` y `docs/POST_PRODUCTION_ROADMAP.md` cerrando la Fase 2.
 
 ---
 

@@ -12,7 +12,7 @@ Documento operativo que establece la hoja de ruta paso por paso para la ejecuci�
 | **Paso 2** | **Blog Interno (Content Collections)** | **Completado (`v1.2.0`)** | Migrar artículos a Markdown local con Content Layer API (`src/content.config.ts`) y generar rutas dinámicas `/blog/[slug]`. | `src/content.config.ts`, `src/content/blog/`, `src/lib/posts.js`, `src/pages/blog/`, `sitemap.xml.js` | `npm run build` genera páginas estáticas + `/sitemap.xml` con 19 URLs. |
 | **QA & Estabilidad** | **Control de Calidad Integral (`v1.2.2`)** | **Completado** | Auditoría visual, geométrica y funcional en las 21 rutas (escritorio `1280×800` y móvil `375×812`), corrección de layout del logotipo, navegación, responsive hero, página 404, WCAG y semántica. | `Layout.astro`, `Footer.astro`, `Navbar.jsx`, `ContactForm.jsx`, `404.astro`, `index.astro`, `servicios/*.astro`, `blog/index.astro`, `docs/QA_AUDIT.md` | `npm run build` genera 21 páginas estáticas (incluyendo `/404.html`) y `npm run lint` pasa con 0 errores. |
 | **Paso 3** | **Portal Clientes (Firebase Auth)** | **Completado y validado en vivo (`v1.3.1`)** | Conectar SDK de Firebase Authentication en `/login` para permitir acceso seguro de clientes sin afectar las rutas públicas. | `src/lib/firebase.js`, `src/lib/authHelpers.js`, `AuthIsland.jsx`, `login.astro`, `.env.example`, `.gitignore`, `tests/auth.test.js` | `npm test` (4/4), `npm run lint`, `npm run build`, aislamiento 0 KB en rutas públicas y flujo real `/login` verificados. |
-| **Paso 4** | **Despliegue a Producción (CDN)** | En progreso (4.1 y pre-despliegue Cloudflare Pages listos) | Configurar pipeline de publicación en Cloudflare Pages (plan gratuito), cabeceras de caché (`public/_headers`, `vercel.json`), runtime (`.node-version`) y dominio. | `public/_headers`, `vercel.json`, `.node-version`, `README.md` | Despliegue en vivo en `*.pages.dev` / `nutricionalcoach.com` con SSL, HTTP/2+ y `Cache-Control` verificado. |
+| **Paso 4** | **Despliegue a Producción (CDN)** | **Completado (`v1.4.0`)** | Publicar sitio estático en Cloudflare Workers Static Assets (`cf deploy ./dist`), validar cabeceras de caché (`public/_headers`, `cloudflare.config.ts`), runtime (`.node-version`) y Lighthouse en vivo. | `cloudflare.config.ts`, `public/_headers`, `vercel.json`, `.node-version`, `package.json`, `README.md` | Despliegue en vivo en `https://nutrition-blog.adevdam.workers.dev` con HTTP/3, `Cache-Control`, `CF-Cache-Status: HIT` y Lighthouse 100/100 Performance/BP/SEO verificados. |
 
 ---
 
@@ -92,18 +92,18 @@ Originalmente, las 9 tarjetas en `src/pages/blog.astro` enlazaban externamente a
 
 ---
 
-### Paso 4: Pipeline de Despliegue a Producción (Hosting, CDN y Caché)
+### Paso 4: Pipeline de Despliegue a Producción (Hosting, CDN y Caché) — Completado (`v1.4.0`)
 
 #### 4.1. Contexto y Justificación
-Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno de producción real, se debe configurar una CDN global de alto rendimiento (Cloudflare Pages o Vercel) con compresión Brotli, protocolo HTTP/3 y políticas de caché inmutables para los activos estáticos.
+Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno de producción real, se configuró la publicación sobre **Cloudflare Workers Static Assets** (plan gratuito) mediante la CLI oficial `cf`, con compresión automática, protocolo HTTP/3 (`alt-svc: h3`), enrutamiento limpio sin redirecciones innecesarias y políticas de caché inmutables para los activos estáticos, manteniendo `vercel.json` como respaldo portable.
 
-#### 4.2. Tareas de Implementación
-1. **Elección de plataforma:**
-   - **Opción recomendada (Cloudflare Pages):** Cero latencia en España/Europa, SSL automático, ancho de banda ilimitado y despliegues instantáneos desde GitHub.
-   - **Alternativa (Vercel):** Integración nativa con Astro y vista previa automática de PRs.
-2. **Configuración de cabeceras de caché (`public/_headers` para Cloudflare Pages o `vercel.json`) y versión de Node (`.node-version`):**
+#### 4.2. Implementación y Verificación Realizada
+1. **Plataforma y despliegue estático puro (`cloudflare.config.ts` + `cf@1.0.0-rc.6`):**
+   - Publicado en **`https://nutrition-blog.adevdam.workers.dev`** como *assets-only Worker* (`0.00 KiB` de código Worker, `94` activos subidos) ejecutando `npm run deploy` (`npm run build && cf deploy ./dist`).
+   - `cloudflare.config.ts` declara `name: 'nutrition-blog'`, `compatibilityDate: '2026-11-30'` y `assets: { htmlHandling: 'drop-trailing-slash', notFoundHandling: '404-page' }`, evitando instalar `@astrojs/cloudflare` ni runtime SSR.
+2. **Configuración de cabeceras de caché (`public/_headers` y `vercel.json`) y versión de Node (`.node-version`):**
    - Pinning de runtime en `.node-version` (`22.23.4`) para cumplir `node >=22.23.4` exigido por Astro `7.4.5`.
-   - En `public/_headers`, aplicar revalidación global en rutas limpias (`/*`) y desacoplar (`! Cache-Control`) antes de fijar caché específica para `/_astro/*` y `/sitemap.xml`:
+   - En `public/_headers`, revalidación global en rutas limpias (`/*`) y desacoplamiento explícito (`! Cache-Control`) antes de fijar caché específica para `/_astro/*` y `/sitemap.xml`:
      ```text
      /*
        Cache-Control: public, max-age=0, must-revalidate
@@ -116,14 +116,15 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
        ! Cache-Control
        Cache-Control: public, max-age=3600, must-revalidate
      ```
-3. **Configuración de Dominio y DNS:**
-   - Apuntar los registros DNS de `nutricionalcoach.com` a los servidores de la CDN elegida:
-     - Registro `CNAME` para `www.nutricionalcoach.com`.
-     - Registro `A` o aplanamiento CNAME para el dominio raíz.
-   - Forzar redirección HTTPS y HSTS.
-4. **Verificación:**
-   - Ejecutar Lighthouse contra la URL de producción final (`https://nutricionalcoach.com`).
-   - Verificar que el sitemap y `robots.txt` son accesibles sin redirecciones intermedias.
+3. **Verificación en vivo sobre `https://nutrition-blog.adevdam.workers.dev`:**
+   - Rutas limpias (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/contacto`, `/login`) → HTTP `200`, `Cache-Control: public, max-age=0, must-revalidate` y `alt-svc: h3=":443"; ma=86400`; `/blog/` → HTTP `307` canónico hacia `/blog`.
+   - Activos con hash (`/_astro/Layout.*.css`, `/_astro/Navbar.*.js`) → HTTP `200`, cabecera única `Cache-Control: public, max-age=31536000, immutable` y `CF-Cache-Status: HIT`.
+   - `/sitemap.xml` → HTTP `200`, `Cache-Control: public, max-age=3600, must-revalidate` con `19` URLs; `/robots.txt` → HTTP `200`; `/_headers` → HTTP `404` (no expuesto); `/ruta-inexistente` → HTTP `404` con plantilla corporativa `404.html`.
+   - Lighthouse en vivo: **100/100** en Performance, Best Practices y SEO en `/`, `/blog`, `/servicios` y `/contacto` (`TBT 0 ms`, `TTFB 40–50 ms`).
+   - Portal `/login`: `0` errores de consola, `0` referencias a Firebase en `/`, intercambio real Email/Contraseña verificado (`auth/invalid-credential` mapeado al español) y Google OAuth mapeando `auth/unauthorized-domain` hasta registrar `nutrition-blog.adevdam.workers.dev` en Firebase Console.
+4. **Pendiente operativo externo (cuando se configure en consolas):**
+   - Añadir `nutrition-blog.adevdam.workers.dev` en **Firebase Console → Authentication → Settings → Authorized domains** para habilitar el popup de Google OAuth en el subdominio `workers.dev`.
+   - Enlazar `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* del Worker en Cloudflare (y en *Authorized domains* de Firebase) cuando el DNS esté disponible.
 
 ---
 
@@ -136,8 +137,8 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 - [x] **Control de Calidad (QA — `v1.2.2`):** Auditoría visual y funcional sobre las 21 rutas estáticas (escritorio y móvil), resolución de 7 anomalías críticas/medias y creación de `src/pages/404.astro` (`dist/404.html`). Ver [`docs/QA_AUDIT.md`](QA_AUDIT.md).
 - [x] **Paso 3.1:** Instalar `firebase@^13.4.0`, proteger `.env` en `.gitignore` y crear `src/lib/firebase.js`, `src/lib/authHelpers.js` y `tests/auth.test.js` con variables documentadas en `.env.example`.
 - [x] **Paso 3.2:** Construir UI de login con Google / Email, manejo de errores en español y cierre de sesión en isla React `AuthIsland.jsx` e integrarla exclusivamente en `src/pages/login.astro`. *(Cierre operativo verificado en vivo en `v1.3.1`: validación local, `auth/invalid-credential` y `auth/configuration-not-found`, login Email/Password, persistencia tras recarga, `CERRAR SESIÓN`, popup/proveedor Google habilitado en Firebase Console y 0 cargas de Firebase en `/` y `/blog`).*
-- [x] **Paso 4.1:** Crear y ajustar cabeceras de caché inmutable multi-CDN (`public/_headers` adaptado a rutas limpias de Cloudflare Pages con `/*` y `! Cache-Control`, junto a `vercel.json`) y fijar `.node-version` (`22.23.4`) para compatibilidad con Astro `7.4.5`.
-- [ ] **Paso 4.2:** Conectar `Alvar0dev/nutrition-blog` a **Cloudflare Pages** (plan gratuito), configurar las 6 variables `PUBLIC_FIREBASE_*`, autorizar dominios en Firebase Console y validar en vivo (`*.pages.dev` y, cuando esté disponible el DNS, `nutricionalcoach.com`).
+- [x] **Paso 4.1:** Crear y ajustar cabeceras de caché inmutable multi-CDN (`public/_headers` con `/*` y `! Cache-Control`, junto a `vercel.json`) y fijar `.node-version` (`22.23.4`) para compatibilidad con Astro `7.4.5`.
+- [x] **Paso 4.2 (`v1.4.0`):** Desplegado en producción real sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`) mediante `cloudflare.config.ts` y `cf deploy ./dist`, con cabeceras edge, HTTP/3, `/404`, `/sitemap.xml`, `/robots.txt`, `/login` y auditorías **Lighthouse** verificados en vivo.
 
 ---
 
@@ -164,15 +165,15 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
      3. Se extrajeron reglas puras a `src/lib/authHelpers.js` (usando `Object.hasOwn` para evitar colisiones con el prototipo en el mapa de errores, incluyendo ahora `'auth/configuration-not-found'`) para cubrirlas con `node --test` en `tests/auth.test.js` (4/4 tests en verde sin dependencias extra), se protegió `.env`/`.env.*` en `.gitignore` (verificado con `git check-ignore -v .env`) y se validó `photoURL` con `https://` y `referrerPolicy="no-referrer"`.
      4. Se documentó la guía operativa completa en [`docs/FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md) manteniendo desactivado *Email link*, utilizando exclusivamente Email/Contraseña + Google en el plan Spark gratuito (0 €/mes), actualizando `.env.example` al sufijo `*.firebasestorage.app`, omitiendo deliberadamente `measurementId` para evitar tracking innecesario e incorporando la solución a `CONFIGURATION_NOT_FOUND` y al puerto alternativo `--port 5173`.
 
-4. **Políticas de Caché en Hosting Estático y Portabilidad Multi-CDN (Paso 4.1 — Completado en `v1.2.1`):**
+4. **Políticas de Caché en Hosting Estático, Despliegue con `cf` CLI y Portabilidad Multi-CDN (Paso 4 — Completado en `v1.4.0`):**
    - *Dificultad 1 (Desincronización tras despliegues):* Los despliegues continuos en CDNs globales pueden sufrir desincronización de activos (*stale HTML / broken chunks*) si el navegador almacena en caché archivos HTML que referencian fragmentos CSS/JS/WebP de un build anterior cuyos hashes ya fueron reemplazados.
-   - *Dificultad 2 (Divergencia de sintaxis entre proveedores, rutas limpias en Cloudflare Pages y versión de Node para Astro 7):* Cloudflare Pages lee `_headers` en `dist/_headers` evaluando las reglas sobre la **URL entrante** en orden secuencial, no sobre archivos internos: usar `/*.html` no coincide con las URLs limpias de Astro (`/`, `/blog`, `/servicios`), mientras que añadir `/*` sin `! Cache-Control` concatenaría múltiples `Cache-Control` en `/_astro/*` y `/sitemap.xml`. Además, Astro `7.4.5` exige `node >=22.23.4`.
-   - *Dificultad 3 (Aprovisionamiento previo en local antes de publicar):* Se verificó que ni `nutrition-blog.pages.dev` ni `nutricionalcoach.com` resuelven todavía y que el entorno local no cuenta aún con una CLI de Cloudflare (`cf` o `wrangler`) instalada ni autenticada, mientras `astro@7.4.5` exige `node >=22.23.4`. Asimismo, las variables `PUBLIC_FIREBASE_*` las incrusta Vite en compilación estática, por lo que cargarlas tras el primer build exige relanzar el despliegue.
+   - *Dificultad 2 (Divergencia de sintaxis entre proveedores, rutas limpias y versión de Node para Astro 7):* Cloudflare lee `_headers` en `dist/_headers` evaluando las reglas sobre la **URL entrante** en orden secuencial, no sobre archivos internos: usar `/*.html` no coincide con las URLs limpias de Astro (`/`, `/blog`, `/servicios`), mientras que añadir `/*` sin `! Cache-Control` concatenaría múltiples `Cache-Control` en `/_astro/*` y `/sitemap.xml`. Además, Astro `7.4.5` exige `node >=22.23.4`.
+   - *Dificultad 3 (Resolución de versión `cf@0.15.0` vs `cf@1.0.0-rc.6`, scripts `postinstall` y trampa de auto-configuración SSR en `cf deploy --dry-run`):* Al instalar `cf` sin versión explícita bajo Node `24.21.0`, `npm` resolvió `0.15.0` (que no soporta `cf deploy ./dist` ni el formato 1.0 de `cloudflare.config.ts`) frente a `1.0.0-rc.6` (`latest`, cuyo campo `engines` declara `^22.23.0 || ^24.22.0 || ^26.12.0`). Asimismo, `npm 12` bloqueó el script `postinstall` de `workerd` por política `allowScripts` (sin impacto en el despliegue estático, pues `cf deploy ./dist` no ejecuta runtime local), y la autenticación OAuth por código de dispositivo (`cf auth login --no-browser`) caduca a los 5 minutos si no se confirma el botón final de autorización en el navegador. Adicionalmente, ejecutar `cf deploy --dry-run` sin directorio ni `cloudflare.config.ts` disparó la autodetección de Astro llamando a `astro add cloudflare`, lo que modificó `package.json` intentando añadir `@astrojs/cloudflare` y `wrangler` para un despliegue SSR innecesario en un sitio 100% estático.
+   - *Dificultad 4 (Redirecciones 307 por barra final, 404 corporativo y autorización OAuth en origen `workers.dev`):* Astro compila rutas como `dist/blog/index.html`, mientras el sitemap y los enlaces internos usan URLs canónicas sin barra final (`/blog`, `/servicios`). Con el modo por defecto `auto-trailing-slash`, Cloudflare emitiría una redirección `307` hacia `/blog/`, y sin `notFoundHandling: '404-page'` devolvería una respuesta 404 vacía en lugar de `dist/404.html`. Por último, al probar `/login` en el nuevo origen `nutrition-blog.adevdam.workers.dev`, Email/Contraseña completó el intercambio real contra Firebase pero Google OAuth devolvió `auth/unauthorized-domain` hasta registrar dicho subdominio en Firebase Console.
    - *Por qué se construyó así:*
-     1. Colocar `public/_headers` hace que el pipeline de Astro lo copie a `dist/_headers` para Cloudflare Pages; usando `/*` al inicio y `! Cache-Control` en `/_astro/*` y `/sitemap.xml`, cada ruta limpia recibe `max-age=0, must-revalidate` y los activos con hash mantienen `max-age=31536000, immutable` sin cabeceras duplicadas.
-     2. Fijar `22.23.4` en `.node-version` garantiza que la imagen de compilación de Cloudflare Pages ejecute una versión LTS compatible sin depender de ajustes manuales en el panel, manteniendo `vercel.json` en raíz como alternativa portable.
-     3. Aplicar `max-age=31536000, immutable` exclusivamente a `/_astro/*` elimina peticiones repetidas de fuentes WOFF2, imágenes WebP y bundles de islas, mientras `max-age=0, must-revalidate` en rutas limpias y `max-age=3600, must-revalidate` en `/sitemap.xml` garantizan despliegues atómicos e indexación fresca.
-     4. Se prioriza la integración Git directa desde el panel de Cloudflare Pages para obtener despliegues automáticos en cada `git push` sin añadir dependencias globales de CLI innecesarias en el repositorio, dejando `cf` / `wrangler` como alternativa opcional si se desea operar por terminal.
+     1. Colocar `public/_headers` hace que Astro lo copie a `dist/_headers`, consumido de forma nativa por **Cloudflare Workers Static Assets**; usando `/*` al inicio y `! Cache-Control` en `/_astro/*` y `/sitemap.xml`, cada ruta limpia entrega `max-age=0, must-revalidate` y los activos con hash entregan una única cabecera `max-age=31536000, immutable` (`CF-Cache-Status: HIT` verificado en producción, con `/_headers` devolviendo `404`).
+     2. Se fijó `cf@^1.0.0-rc.6` en `devDependencies`, `.cloudflare` en `.gitignore` y `eslint.config.js`, el script `"deploy": "npm run build && cf deploy ./dist"` en `package.json` y `cloudflare.config.ts` sin `entrypoint` (`htmlHandling: 'drop-trailing-slash'`, `notFoundHandling: '404-page'`). Así se despliegan únicamente los 94 activos estáticos (`0.00 KiB` de código Worker), sin `@astrojs/cloudflare` ni `wrangler`, sirviendo HTTP `200` directo en todas las URLs canónicas del sitemap, `307` canónico de `/blog/` → `/blog` y HTTP `404` con la plantilla corporativa `404.html`.
+     3. Se mantuvieron `.node-version` (`22.23.4`) y `vercel.json` en raíz como portabilidad multi-CDN, y se conservaron las pruebas de contraste detectadas por Lighthouse (`a11y 95` en `/` escritorio y `96` en `/blog` móvil por `text-primary`) registradas como mejora menor de Fase 3 para no mezclar cambios visuales fuera de alcance en el cierre de despliegue.
 
 5. **Auditoría de Control de Calidad, Estabilidad Visual y Página 404 (`v1.2.2` — Ver [`docs/QA_AUDIT.md`](QA_AUDIT.md)):**
    - *Dificultad 1 (Recorte cuadrado y desbordamiento del logotipo):* El activo `src/assets/LOGO.png` tiene dimensiones reales de 1181×292 px (proporción horizontal 4.04:1). Forzar `width={192}` y `height={192}` (`1:1`) en Astro causaba que Sharp recortara los extremos por defecto con `fit: cover` dejando solo el centro ("RICIC COACH") y desbordara 96 px hacia abajo sobre el contenido superior en todas las páginas.
@@ -182,12 +183,10 @@ Para garantizar que el sitio mantenga sus puntuaciones de 100/100 en un entorno 
 
 ---
 
-## 5. Plan de Continuación (Backlog Único de Fase 2)
+## 5. Cierre de Fase 2 y Acciones Operativas Posteriores (`v1.4.0`)
 
-Con el **Paso 1** (Identidad y limpieza de redes placeholder en `v1.3.2`), el **Paso 2** (Blog interno Content Layer), el **Paso 3** (Portal de Clientes Firebase Auth en `/login`, mapeo de errores completo y cierre operativo en vivo en `v1.3.1`), el **Paso 4.1 + pre-despliegue Cloudflare Pages** (`public/_headers` para rutas limpias con `! Cache-Control` y `.node-version` `22.23.4`) y la **Auditoría de QA (`v1.2.2`)** completados, queda únicamente **1 bloque pendiente** para cerrar la Fase 2:
+Todos los bloques técnicos de la **Fase 2** (Pasos 1, 2, 3, 4 y QA) están **completados y verificados en producción real** (`https://nutrition-blog.adevdam.workers.dev`). Las siguientes acciones quedan registradas como operaciones de consola externas o mejoras opcionales de Fase 3:
 
-1. **Prioridad 1 — Despliegue en Cloudflare Pages y Validación en Vivo (Paso 4.2 → `v1.4.0`):**
-   - *Estado:* Plataforma elegida (**Cloudflare Pages**, plan gratuito); repositorio preparado y verificado en local (`public/_headers`, `.node-version` `22.23.4`, `dist/404.html`, `dist/sitemap.xml` con 19 URLs y Firebase Auth validado con las 6 variables `PUBLIC_FIREBASE_*`). Nota DNS: `nutricionalcoach.com` aún no tiene registros públicos (`A`/`CNAME`/`NS`), por lo que la primera publicación y validación se hará en el subdominio `*.pages.dev` hasta enlazar el dominio propio.
-   - *Acción:* Conectar `Alvar0dev/nutrition-blog` en Cloudflare Pages (`main`, `npm run build`, salida `dist`), cargar las 6 variables `PUBLIC_FIREBASE_*` en **Environment variables** (Production y Preview), añadir `<proyecto>.pages.dev` (y `nutricionalcoach.com` / `www.nutricionalcoach.com` cuando se configure el DNS) en *Authorized domains* de Firebase Console, verificar cabeceras `Cache-Control` con `curl -sSI`, `/robots.txt`, `/sitemap.xml`, `/404`, `/login` real y ejecutar Lighthouse en producción para cerrar `v1.4.0`.
-
-*(Mejora opcional futura fuera del bloqueo de Fase 2: añadir enlaces oficiales de Instagram y/o LinkedIn en `Footer.astro` y `BaseHead.astro` cuando se publiquen dichos perfiles).*
+1. **Autorizar dominio en Firebase Console (operación de consola):** añadir `nutrition-blog.adevdam.workers.dev` en *Authentication → Settings → Authorized domains* para habilitar el popup de Google OAuth sobre el subdominio `workers.dev`.
+2. **Conectar dominio propio `nutricionalcoach.com` (operación DNS/consola):** vincular `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* del Worker `nutrition-blog` en Cloudflare y registrarlos en *Authorized domains* de Firebase cuando el DNS esté activo.
+3. **Mejoras opcionales futuras (Fase 3):** ajustar el contraste de `text-primary` en el enlace activo del `Navbar` en escritorio y en el enlace *Leer más* de `/blog` para elevar accesibilidad a `100/100` en todas las vistas, e incorporar enlaces oficiales de Instagram/LinkedIn en `Footer.astro` y `BaseHead.astro` cuando se publiquen dichos perfiles.

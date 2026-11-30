@@ -4,7 +4,7 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['dist', '.astro', 'node_modules'] },
+  { ignores: ['dist', '.astro', '.cloudflare', 'node_modules'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
