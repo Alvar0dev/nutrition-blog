@@ -31,7 +31,7 @@ Guía paso a paso para crear una cuenta gratuita en **Firebase** (sin tarjeta de
 
 1. En la vista general del proyecto (**Project Overview**), pulsa el icono **Web (`</>`)** para añadir una aplicación web.
 2. Escribe un apodo interno para la app, por ejemplo `nutricional-coach-web`.
-3. **No marques** la casilla *"También configura Firebase Hosting para esta app"* (el portal se despliega en Cloudflare Pages o Vercel).
+3. **No marques** la casilla *"También configura Firebase Hosting para esta app"* (el portal se despliega en Cloudflare Workers Static Assets, Cloudflare Pages o Vercel).
 4. Pulsa **Registrar app**.
 5. En pantalla aparecerá un bloque JavaScript llamado `firebaseConfig` similar a este:
 
@@ -82,7 +82,7 @@ Firebase bloquea por seguridad el inicio de sesión con Google desde dominios qu
 2. Comprueba que `localhost` ya aparece en la lista (permite probar en local sin cambios).
 3. **Cuando publiques la web en producción**, recuerda volver aquí y pulsar **Agregar dominio** para añadir:
    - Tu dominio definitivo (por ejemplo, `nutricionalcoach.com` y `www.nutricionalcoach.com`).
-   - El subdominio temporal que asigne tu hosting si pruebas antes de apuntar las DNS (por ejemplo, `*.pages.dev` o `*.vercel.app`).
+   - El subdominio temporal que asigne tu hosting si pruebas antes de apuntar las DNS (por ejemplo, `nutrition-blog.adevdam.workers.dev`, `*.pages.dev` o `*.vercel.app`), introducido sin `https://` ni barra final. *(Este cambio surte efecto de inmediato sin necesidad de recompilar ni redesplegar el sitio, ya que el SDK de Firebase consulta dinámicamente la lista de dominios autorizados vía `getProjectConfig`).*
 
 ### 4.2. Dar de alta un cliente / usuario de prueba
 1. Ve a **Authentication** → pestaña **Users** (*Usuarios*).
@@ -129,14 +129,14 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
 
 ---
 
-## Paso 6: Configuración al desplegar en producción (Cloudflare Pages / Vercel)
+## Paso 6: Configuración al desplegar en producción (Cloudflare Workers Static Assets / Pages / Vercel)
 
-Cuando conectes el repositorio a **Cloudflare Pages** o **Vercel**:
-
-1. Entra en **Settings → Environment Variables** dentro del panel de tu proveedor.
-2. Añade las mismas 6 variables `PUBLIC_FIREBASE_*` con sus valores reales (para producción y preview).
-3. Lanza un nuevo despliegue (*redeploy*) para que Vite compile el bundle de `/login` con esas variables embebidas.
-4. Verifica que tu dominio público figura en **Authentication → Settings → Authorized domains** en Firebase Console.
+- **Despliegue directo desde CLI (`npm run deploy` → Cloudflare Workers Static Assets):** `npm run build` lee las 6 variables `PUBLIC_FIREBASE_*` del archivo `.env` local y Vite las incrusta estáticamente en el bundle aislado de `/login` antes de que `cf deploy ./dist` suba los activos. Basta con añadir el subdominio `*.workers.dev` (y el dominio propio cuando se enlace) en **Authentication → Settings → Authorized domains** (efectivo al instante, sin redesplegar).
+- **Despliegue automático por Git (Cloudflare Workers Builds / Pages / Vercel):**
+  1. Entra en **Settings → Environment Variables** (o *Build variables*) dentro del panel del proveedor.
+  2. Añade las mismas 6 variables `PUBLIC_FIREBASE_*` con sus valores reales (para producción y preview).
+  3. Lanza un nuevo despliegue (*redeploy*) para que Vite compile el bundle de `/login` con esas variables embebidas.
+  4. Verifica que tu dominio público figura en **Authentication → Settings → Authorized domains** en Firebase Console.
 
 ---
 
@@ -147,7 +147,7 @@ Cuando conectes el repositorio a **Cloudflare Pages** o **Vercel**:
 | Sigue apareciendo el aviso `Configuración de Firebase pendiente (.env)` | Alguna clave obligatoria (`API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `APP_ID`) está vacía, conserva valores de plantilla (`tu_api_key`, `tu_app_id`) o no se reinició el build | Revisa `.env`, elimina comillas innecesarias y reinicia `npm run dev` (o vuelve a ejecutar `npm run build`). |
 | `La autenticación aún no está activada en la configuración de Firebase` (`auth/configuration-not-found` / HTTP `CONFIGURATION_NOT_FOUND`) | Se registró la app web (`firebaseConfig`), pero aún no se ha inicializado **Authentication** en Firebase Console | Abre **Compilación → Authentication → Comenzar** y habilita los proveedores del **Paso 3**. |
 | `Este método de acceso no está habilitado` (`auth/operation-not-allowed`) | Falta activar el proveedor Email/Password o Google en Firebase Console | Completa el **Paso 3** en *Authentication → Sign-in method*. |
-| `Este dominio no está autorizado` (`auth/unauthorized-domain`) | Estás probando desde una URL pública o IP que no está en la lista blanca | Añade el dominio exacto en **Paso 4.1** (*Authorized domains*). |
+| `Este dominio no está autorizado` (`auth/unauthorized-domain`) | Estás probando desde una URL pública (como `*.workers.dev`, `*.pages.dev` o dominio propio) que no figura en la lista blanca | Añade el hostname exacto sin protocolo ni barra final en **Paso 4.1** (*Authorized domains*); se aplica al instante tras recargar `/login` sin necesidad de redesplegar. |
 | El navegador bloquea la ventana de Google (`auth/popup-blocked`) | Bloqueador de ventanas emergentes activo | Permite los popups para ese dominio en el navegador e inténtalo de nuevo. |
 
 ---

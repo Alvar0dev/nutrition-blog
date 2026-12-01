@@ -4,6 +4,13 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [Unreleased]
+
+### Verificado
+- Autorización del dominio `nutrition-blog.adevdam.workers.dev` en **Firebase Console → Authentication → Settings → Authorized domains** y comprobación en vivo del botón **Continuar con Google** en `https://nutrition-blog.adevdam.workers.dev/login`: el popup OAuth completa el salto a `accounts.google.com` (`prompt=select_account`) sin `auth/unauthorized-domain` y con `0` errores de consola.
+
+---
+
 ## [1.4.0] - 2026-11-30
 
 ### Añadido
