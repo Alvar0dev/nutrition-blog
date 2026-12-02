@@ -1,6 +1,6 @@
 # Nutricional Coach — Plataforma Web (Astro Islands)
 
-Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Aguilar)**, construido sobre **Astro 7**, **React 18** (arquitectura de islas) y **Tailwind CSS 3**, desplegado en producción sobre **Cloudflare Workers Static Assets** ([https://nutrition-blog.adevdam.workers.dev](https://nutrition-blog.adevdam.workers.dev)). Diseñado para ofrecer carga instantánea (cero JavaScript por defecto en vistas de contenido), SEO técnico completo en español y **100/100 en Lighthouse Performance, Best Practices y SEO** en móvil y escritorio.
+Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Aguilar)**, construido sobre **Astro 7**, **React 18** (arquitectura de islas) y **Tailwind CSS 3**, desplegado en producción sobre **Cloudflare Workers Static Assets** ([https://nutrition-blog.adevdam.workers.dev](https://nutrition-blog.adevdam.workers.dev)). Diseñado para ofrecer carga instantánea (cero JavaScript por defecto en vistas de contenido), SEO técnico completo en español y **100/100 en Lighthouse (Performance, Accessibility, Best Practices y SEO)** en móvil y escritorio.
 
 ---
 
@@ -108,16 +108,18 @@ nutrition-blog/
 
 ---
 
-## Métricas de Rendimiento Verificadas en Producción (Lighthouse)
+## Métricas de Rendimiento Verificadas en Producción (Lighthouse `v1.4.1`)
 
-Resultados medidos en vivo sobre **`https://nutrition-blog.adevdam.workers.dev`** (Cloudflare Workers Static Assets, HTTP/3, TTFB `40–50 ms`):
+Resultados medidos en vivo sobre **`https://nutrition-blog.adevdam.workers.dev`** (Cloudflare Workers Static Assets, HTTP/3):
 
 | Ruta (Factor de forma) | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `/` (Móvil) | **100** | **100** | **100** | **100** | `1.0 s` | `1.4 s` | `0 ms` | `0.017` |
-| `/` (Escritorio) | **100** | `95` | **100** | **100** | `0.2 s` | `0.3 s` | `0 ms` | `0.016` |
-| `/blog` (Móvil) | **100** | `96` | **100** | **100** | `0.8 s` | `1.5 s` | `0 ms` | `0.002` |
-| `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0.003` |
-| `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0.006` |
+| `/` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0` |
+| `/` (Escritorio) | **100** | **100** | **100** | **100** | `0.2 s` | `0.3 s` | `0 ms` | `0.016` |
+| `/blog` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.1 s` | `0 ms` | `0.002` |
+| `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.7 s` | `0 ms` | `0.005` |
+| `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.2 s` | `0 ms` | `0.003` |
+| `/servicios/asesoramiento` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0` |
+| `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0.003` |
 
 Para ver el detalle completo de compresión de imágenes consulta [`docs/PERFORMANCE_AUDIT.md`](docs/PERFORMANCE_AUDIT.md), el informe de calidad y maquetación en [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md), la hoja de ruta en [`docs/POST_PRODUCTION_ROADMAP.md`](docs/POST_PRODUCTION_ROADMAP.md), el plan operativo de trabajo en [`docs/PLAN_FASE_2_EJECUCION.md`](docs/PLAN_FASE_2_EJECUCION.md), la guía rápida de continuación en [`plan.md`](plan.md) y el historial de versiones en [`CHANGELOG.md`](CHANGELOG.md).

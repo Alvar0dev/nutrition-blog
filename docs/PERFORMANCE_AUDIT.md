@@ -1,22 +1,24 @@
 # Auditoría de Rendimiento y Core Web Vitals
 
-Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`) y la verificación en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)**, incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
+Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)** y la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
 
 ---
 
-## 1. Resultados de Lighthouse en Producción Real (`v1.4.0`)
+## 1. Resultados de Lighthouse en Producción Real (`v1.4.1`)
 
 ### 1.1. Producción en vivo sobre Cloudflare Global Edge (`https://nutrition-blog.adevdam.workers.dev`)
 
-Auditoría ejecutada secuencialmente con **Lighthouse CLI** (Chrome Headless, 2026-11-30) contra la URL pública desplegada sobre **Cloudflare Workers Static Assets** (HTTP/3, compresión automática y `_headers` activos):
+Auditoría ejecutada secuencialmente con **Lighthouse CLI** (Chrome Headless, 2026-12-02) contra la URL pública desplegada sobre **Cloudflare Workers Static Assets** (HTTP/3, compresión automática y `_headers` activos):
 
 | Ruta (Factor de forma) | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | Speed Index | TTFB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `/` (Móvil) | **100** | **100** | **100** | **100** | `1.0 s` | `1.4 s` | `0 ms` | `0.017` | `1.0 s` | `40 ms` |
-| `/` (Escritorio) | **100** | `95` | **100** | **100** | `0.2 s` | `0.3 s` | `0 ms` | `0.016` | `0.2 s` | `40 ms` |
-| `/blog` (Móvil) | **100** | `96` | **100** | **100** | `0.8 s` | `1.5 s` | `0 ms` | `0.002` | `0.8 s` | `50 ms` |
-| `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0.003` | `0.8 s` | `50 ms` |
-| `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0.006` | `0.8 s` | `50 ms` |
+| `/` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.4 s` | `0 ms` | `0` | `2.2 s` | `210 ms` |
+| `/` (Escritorio) | **100** | **100** | **100** | **100** | `0.2 s` | `0.3 s` | `0 ms` | `0.016` | `0.2 s` | `40 ms` |
+| `/blog` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.1 s` | `0 ms` | `0.002` | `0.8 s` | `60 ms` |
+| `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.7 s` | `0 ms` | `0.005` | `0.8 s` | `310 ms` |
+| `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.2 s` | `0 ms` | `0.003` | `0.8 s` | `180 ms` |
+| `/servicios/asesoramiento` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0` | `0.8 s` | `220 ms` |
+| `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0.003` | `0.8 s` | `230 ms` |
 
 ### 1.2. Verificación de Cabeceras HTTP y Caché Edge en Producción (`curl -sSI`)
 
@@ -89,5 +91,6 @@ Al declarar `image: { domains: ['images.pexels.com'] }` en `astro.config.mjs`, A
    - En `src/pages/index.astro`, la columna del Hero en móvil (`< 768px`) colapsaba a 0 px de altura al contener únicamente un elemento con `position: absolute`. La incorporación de `min-h-[280px] sm:min-h-[340px] md:min-h-0` restauró la visibilidad móvil sin incurrir en CLS (`CLS = 0`) y preservó la dirección de arte de escritorio (`-rotate-90 scale-150`).
 6. **Invisibilidad de fallos de interacción en auditorías pasivas de Lighthouse (`v1.2.2`):**
    - Lighthouse evalúa páginas en reposo sobre un viewport fijo; no interactúa con menús dinámicos (pulsar `Escape` para cerrar o redimensionar la ventana), no prueba envíos de formulario con solo espacios tras `.trim()` y no verifica el comportamiento ante rutas 404 si no se invocan directamente. La inclusión de `src/pages/404.astro` (`noindex={true}` y 3 CTAs de retorno) completó el catálogo estático en **21 páginas compiladas**.
-7. **Hallazgos menores de contraste WCAG en producción real (`v1.4.0`):**
-   - La auditoría Lighthouse en vivo alcanzó `100/100` en accesibilidad en `/` móvil, `/servicios` y `/contacto`, y detectó un único aviso `color-contrast` en el color `text-primary` aplicado al enlace activo de navegación en escritorio (`/` desktop: `95`) y al texto *Leer más* en las tarjetas de `/blog` (`/blog` móvil: `96`). Queda registrado como pulido visual opcional para Fase 3 sin afectar Performance, SEO ni Best Practices (`100/100`).
+7. **Resolución de contraste WCAG 2.1 AA sobre superficies oscuras (`v1.4.0` → `v1.4.1`):**
+   - *Hallazgo:* En `v1.4.0`, `primary` (`#8B0000`) alcanzaba `10.01:1` (AAA) sobre fondo claro `#FFFFFF`, pero caía a `1.89:1` sobre `bg-secondary` (`#111111`), penalizando `color-contrast` en `/` escritorio (`95`) y `/blog` móvil (`96`) y afectando también al menú móvil abierto, footer, tarjetas oscuras de servicios y subpáginas de `/servicios/*`. Además, `#EF4444` (`5.02:1` sobre `#111111`) descendía a `4.48:1` sobre `hover:bg-white/5` (`#1D1D1D`) y `group-hover:text-opacity-80` reducía el texto de tarjeta en `/blog` a `3.83:1`.
+   - *Solución:* Se conservó `primary: '#8B0000'` intacto para fondos claros y botones (`bg-primary text-accent` = `10.01:1`), y se definió `'primary-light': '#F05252'` en `tailwind.config.js` (`5.43:1` sobre `#111111`, `5.29:1` sobre `bg-primary/15` `#230E0E` y `4.84:1` sobre `hover:bg-white/5` `#1D1D1D`), sustituyendo `group-hover:text-opacity-80` por `group-hover:text-accent` (`18.88:1`) en `/blog`. La auditoría posterior confirmó **100/100** en las cuatro categorías de Lighthouse en todas las vistas evaluadas (`0` avisos de accesibilidad).

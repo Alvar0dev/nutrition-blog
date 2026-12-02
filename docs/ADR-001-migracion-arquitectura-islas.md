@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.0`)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.1`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-11-30
+- **Última revisión:** 2026-12-02
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -159,23 +159,27 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   2. El despliegue subió los **94 activos estáticos** (`0.00 KiB` de código Worker) a **`https://nutrition-blog.adevdam.workers.dev`**, verificando en producción real HTTP/3 (`alt-svc: h3`), `Cache-Control: public, max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`, HTTP `200` directo sin redirecciones en todas las rutas canónicas, HTTP `404` en `/_headers` y plantilla corporativa `404.html`.
   3. Se registró `nutrition-blog.adevdam.workers.dev` en *Authentication → Settings → Authorized domains* de Firebase Console; al evaluarse dinámicamente en `getProjectConfig`, el cambio surtió efecto de inmediato sin redespliegue y se verificó en producción el salto limpio del popup de **Continuar con Google** hacia `accounts.google.com/v3/signin/accountchooser` (`prompt=select_account`, `0` errores de consola). Se conservaron `.node-version` (`22.23.4`) y `vercel.json` para portabilidad multi-CDN, quedando como acción externa futura el enlace DNS de `nutricionalcoach.com`.
 
+### 4.13. Token semántico de contraste WCAG AA sobre superficies oscuras (`v1.4.1`)
+- **Problema:** Tras alcanzar `100/100` en Performance, Best Practices y SEO en producción (`v1.4.0`), Lighthouse y el análisis matemático de luminancia detectaron que `primary` (`#8B0000`) funciona con contraste AAA (`10.01:1`) sobre fondos blancos (`#FFFFFF`) y como fondo de botones con texto blanco, pero cae a `1.89:1` cuando se usa como texto sobre `secondary` (`#111111`), afectando al enlace activo/hover de `Navbar.jsx` (`/` escritorio `a11y 95`, menú móvil y botón hamburguesa), al CTA *LEER MÁS →* en `/blog` (`a11y 96`), a las migas de pan de `/blog/[slug]`, al hover de `Footer.astro`, a las viñetas de `ServiceCard.astro` (`isDark`) y a las listas en las 6 subpáginas de `/servicios/*`. Además, probar `#EF4444` (`5.02:1` sobre `#111111`) reveló que desciende a `4.48:1` al superponer `hover:bg-white/5` (`#1D1D1D`) en el menú móvil, y `group-hover:text-opacity-80` en `/blog` atenuaba el rojo sobre `#111111` por debajo del umbral AA (`3.83:1`).
+- **Solución:**
+  1. **Separación de tokens por luminancia de fondo:** Se conservó `'primary': '#8B0000'` sin modificar en `tailwind.config.js` para fondos claros y superficies `bg-primary text-accent` (`10.01:1`), y se añadió `'primary-light': '#F05252'` exclusivamente para textos, bordes activos e indicadores de foco sobre superficies oscuras (`5.43:1` sobre `#111111`, `5.29:1` sobre `bg-primary/15` `#230E0E` y `4.84:1` sobre `hover:bg-white/5` `#1D1D1D`).
+  2. **Sustitución selectiva y estado hover de máximo contraste:** Se aplicó `primary-light` en los 11 componentes/páginas afectados sobre `bg-secondary` (dejando intactos los enlaces sobre `bg-accent` en `/servicios/*` y `/blog/[slug]`) y se reemplazó `group-hover:text-opacity-80` por `group-hover:text-accent` (`18.88:1`) en `src/pages/blog/index.astro`. Tras redesplegar con `cf deploy ./dist`, todas las rutas auditadas en Lighthouse alcanzaron **100/100** en Accessibility (móvil y escritorio).
+
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.4.0` — Producción real en Cloudflare)
+## 5. Métricas consolidadas del sistema (`v1.4.1` — Producción real en Cloudflare)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
 | **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3) | En vivo |
-| **Lighthouse Performance (Móvil y Escritorio)** | **100/100** (`/`, `/blog`, `/servicios`, `/contacto`) | Óptimo |
-| **Lighthouse Best Practices & SEO** | **100/100** en todas las rutas auditadas | Óptimo |
-| **Lighthouse Accessibility** | **100/100** (`/` móvil, `/servicios`, `/contacto`); `96` `/blog` móvil, `95` `/` escritorio | Verificado |
-| **TTFB Edge (Cloudflare)** | `40 ms – 50 ms` | Instantáneo |
-| **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s – 1.0 s` (móvil) | Excelente |
-| **Largest Contentful Paint (LCP)** | `0.3 s` (escritorio) / `1.4 s – 1.5 s` (móvil) | Excelente |
+| **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/servicios/asesoramiento`, `/contacto`; `/` móvil y escritorio) | Óptimo |
+| **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`40 ms` en `/` escritorio, `60 ms` en `/blog` móvil) | Óptimo |
+| **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s` (móvil) | Excelente |
+| **Largest Contentful Paint (LCP)** | `0.3 s` (escritorio) / `0.9 s – 1.7 s` (móvil) | Excelente |
 | **Total Blocking Time (TBT)** | `0 ms` en todas las rutas (móvil y escritorio) | Sin bloqueo |
-| **Cumulative Layout Shift (CLS)** | `0.002 – 0.017` | Sin saltos visuales |
+| **Cumulative Layout Shift (CLS)** | `0 – 0.016` | Sin saltos visuales |
 | **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
-| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`) | Aislado y verificado en vivo |
+| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`, Email/Password + Google OAuth verificados en vivo) | Aislado y verificado en vivo |
 | **Pruebas unitarias (`npm test`)** | **4/4** (`node --test`, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **94 activos** desplegados en Cloudflare | SSG de alta velocidad |

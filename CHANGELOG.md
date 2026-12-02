@@ -4,10 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
-## [Unreleased]
+## [1.4.1] - 2026-12-02
+
+### Añadido
+- Token semántico `'primary-light': '#F05252'` en `tailwind.config.js` para textos y acentos rojos sobre fondo oscuro (`bg-secondary`, `#111111`), preservando `'primary': '#8B0000'` en fondos claros (`10.01:1` AAA) y botones (`bg-primary text-accent`).
+
+### Corregido
+- Contraste WCAG 2.1 AA en todas las superficies oscuras del portal: `src/components/Navbar.jsx` (enlace activo/hover de escritorio, botón y enlaces del menú desplegable móvil y foco), `src/pages/blog/index.astro` (*LEER MÁS →*, sustituyendo `group-hover:text-opacity-80` que atenuaba el contraste a `3.83:1` por `group-hover:text-accent` `18.88:1`), `src/pages/blog/[slug].astro` (hover de migas de pan), `src/components/Footer.astro` (hover en enlaces), `src/components/ServiceCard.astro` (viñetas en tarjetas `dark`) y listas oscuras de las seis páginas de detalle en `src/pages/servicios/*.astro`.
 
 ### Verificado
 - Autorización del dominio `nutrition-blog.adevdam.workers.dev` en **Firebase Console → Authentication → Settings → Authorized domains** y comprobación en vivo del botón **Continuar con Google** en `https://nutrition-blog.adevdam.workers.dev/login`: el popup OAuth completa el salto a `accounts.google.com` (`prompt=select_account`) sin `auth/unauthorized-domain` y con `0` errores de consola.
+- Redespliegue estático en **`https://nutrition-blog.adevdam.workers.dev`** (`24` archivos actualizados, `70` cacheados, `CF-Cache-Status: HIT` y `Cache-Control: public, max-age=31536000, immutable` en `/_astro/*`), apertura interactiva del menú móvil (`375×812`, `0` errores de consola) y **100/100** en las cuatro categorías de **Lighthouse** (Performance, Accessibility, Best Practices y SEO) en `/` (móvil y escritorio), `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/servicios/asesoramiento` y `/contacto` (`TBT 0 ms`).
 
 ---
 

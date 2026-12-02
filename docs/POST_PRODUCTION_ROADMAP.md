@@ -1,10 +1,10 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.0`), incluyendo el despliegue verificado en producción global sobre **Cloudflare Workers Static Assets**.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.1`), incluyendo el despliegue verificado en producción global sobre **Cloudflare Workers Static Assets** y **100/100** en todas las métricas Lighthouse.
 
 ---
 
-## 1. Resumen de Estado (`v1.4.0`)
+## 1. Resumen de Estado (`v1.4.1`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 | **Media (P2)** | **Conversión & Formularios** | `ContactForm.jsx` prevenía el envío (`e.preventDefault()`) sin feedback ni canal de salida. | **Completado** | Validación de campos, estado de confirmación accesible (`role="status"`, `aria-live="polite"`) y despacho directo pre-formateado por WhatsApp o Email. |
 | **Media (P2)** | **Pie de Página & Tipografía** | Logo duplicado en `Footer.astro`, salto de jerarquía `<h4>` y peso único 400 en Poppins. | **Completado** | Jerarquía semántica `<h2>` en `Footer.astro`, enlace directo a WhatsApp, eliminación de logo redundante e importación de pesos `400`, `600` y `700` de `@fontsource/poppins`. |
 | **Media (P2)** | **Caché CDN & Despliegue** | Sin reglas explícitas de caché HTTP ni despliegue en producción edge verificado. | **Completado (`v1.4.0`)** | Publicado en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`) con `cloudflare.config.ts` (`drop-trailing-slash`, `404-page`), `cf deploy ./dist`, `public/_headers` verificado en vivo (`CF-Cache-Status: HIT`, HTTP/3) y `vercel.json` como alternativa portable. |
+| **Media (P2)** | **Contraste WCAG 2.1 AA** | `text-primary` (`#8B0000`) sobre `bg-secondary` (`#111111`) ofrecía `1.89:1`, penalizando Accessibility (`95` desktop / `96` blog). | **Completado (`v1.4.1`)** | Añadido token `'primary-light': '#F05252'` (`>= 4.84:1` en todos los estados oscuros y hover) en `tailwind.config.js` y aplicado sobre superficies oscuras en `Navbar`, `Footer`, `ServiceCard`, `/blog`, `/blog/[slug]` y `/servicios/*` (`100/100` en todas las vistas). |
 | **Baja (P3)** | **Higiene de Dependencias** | Paquetes y activos huérfanos del boilerplate anterior (`@heroicons/react`, `react.svg`, etc.). | **Completado** | Limpieza de `package.json`, `eslint.config.js`, `tailwind.config.js` y eliminación de activos fantasma en `src/assets/`. |
 
 ---
@@ -75,12 +76,15 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
   - *Activación de `.env`, `auth/configuration-not-found`, cierre local y autorización en producción:* Al enlazar el proyecto real se comprobó que `appId` aislado no basta para superar `isFirebaseConfigComplete()`, que `storageBucket` usa `*.firebasestorage.app`, que conviene omitir `measurementId` para mantener cero tracking de Analytics y que cuando Authentication aún no se ha inicializado en consola, `@firebase/auth` normaliza `CONFIGURATION_NOT_FOUND` a `auth/configuration-not-found` (no presente en `SERVER_ERROR_MAP`), por lo que se añadió su mensaje explícito en español. Asimismo, se verificó en servidor local (`--port 5173`, sorteando exclusiones TCP de Windows en `4321`) el flujo real completo y, tras desplegar en `https://nutrition-blog.adevdam.workers.dev`, se comprobó que `auth/unauthorized-domain` se resuelve de inmediato sin redesplegar al añadir el hostname en *Authorized domains* de Firebase Console (el SDK consulta la lista blanca dinámicamente en `getProjectConfig`), validando en vivo tanto Email/Contraseña como el salto del popup de **Continuar con Google** a `accounts.google.com` (`prompt=select_account`, `0` errores de consola).
 - **Cómo se resolvió:** Se encapsuló `getFirebaseAuth()` en `src/lib/firebase.js` con guardia estricta `typeof window === 'undefined'`, detección de valores plantilla (`isFirebaseConfigComplete`) y bloque `try/catch` tolerante a fallos; se desacoplaron las reglas puras en `src/lib/authHelpers.js` (`validateLoginInput`, `getAuthErrorMessage` con `Object.hasOwn` incluyendo `auth/configuration-not-found`) cubiertas con `tests/auth.test.js` (`node --test`); se implementó `AuthIsland.jsx` exclusivamente en `/login` (`noindex`) con degradación elegante si falta `.env` y saneamiento `https://` en `photoURL`; se protegió `.env`/`.env.*` en `.gitignore` y se validó tanto en `dist/` como en navegador real el aislamiento de 0 KB en todas las rutas públicas.
 
+### 2.10. Token de Contraste WCAG 2.1 AA sobre Superficies Oscuras (`v1.4.1`)
+- **Por qué:** Mantener un único hex `#8B0000` (`primary`) para texto sobre blanco (`10.01:1`) y texto sobre negro (`1.89:1`) rompe el mínimo WCAG AA (`4.5:1`), provocando `95/100` en `/` escritorio y `96/100` en `/blog` móvil, además de bajo contraste en el menú móvil desplegable y en las tarjetas/listas oscuras. Además, un tono `#EF4444` habría quedado en `4.48:1` bajo `hover:bg-white/5` (`#1D1D1D`), y `group-hover:text-opacity-80` atenuaba el rojo sobre `#111111` a `3.83:1`.
+- **Cómo se resolvió:** Se conservó `'primary': '#8B0000'` para fondos blancos y botones (`bg-primary text-accent`) y se incorporó `'primary-light': '#F05252'` en `tailwind.config.js` (`5.43:1` sobre `#111111`, `5.29:1` sobre `bg-primary/15` y `4.84:1` sobre `hover:bg-white/5`), aplicándolo solo sobre `bg-secondary` en `Navbar.jsx`, `Footer.astro`, `ServiceCard.astro`, `/blog` (con `group-hover:text-accent` `18.88:1`), `/blog/[slug]` y `/servicios/*.astro`, logrando **100/100** en las cuatro categorías de Lighthouse en producción real.
+
 ---
 
-## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.0`)
+## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.1`)
 
-Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el portal `/login` (Email/Contraseña + Google OAuth autorizados y verificados en vivo) y las auditorías **Lighthouse** verificados en producción real (`100/100` en Performance, Best Practices y SEO; `TBT 0 ms`; `TTFB 40–50 ms`), todos los objetivos de código e infraestructura de la **Fase 2** quedan cerrados (detalle completo en [`plan.md`](../plan.md) y [`docs/PLAN_FASE_2_EJECUCION.md`](PLAN_FASE_2_EJECUCION.md)):
+Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el portal `/login` (Email/Contraseña + Google OAuth verificados en vivo) y las 7 auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), solo restan acciones operativas dependientes de dominio/terceros (detalle completo en [`plan.md`](../plan.md)):
 
-1. **Pulido de contraste WCAG (`v1.4.1`):** incorporar un token semántico rojo sobre fondo oscuro (`#111111`) para elevar accesibilidad a `100/100` en todas las rutas y factores de forma (`/` escritorio `95`, `/blog` móvil `96`, además de estados activos/hover en `Navbar`, `Footer` y `ServiceCard`).
-2. **Dominio propio `nutricionalcoach.com` (`v1.5.0`, acción DNS/consola):** vincular `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* en Cloudflare Workers y en *Authorized domains* de Firebase cuando el DNS esté disponible.
-3. **Mejoras opcionales futuras:** conectar Cloudflare Workers Builds para CI/CD automático por `git push` y añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen.
+1. **Dominio propio `nutricionalcoach.com` (`v1.5.0`, acción DNS/consola):** vincular `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* en Cloudflare Workers (`domains` en `cloudflare.config.ts`) y en *Authorized domains* de Firebase cuando el DNS esté disponible, y enviar el sitemap a Google Search Console.
+2. **Mejoras opcionales futuras:** conectar Cloudflare Workers Builds para CI/CD automático por `git push` y añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen.

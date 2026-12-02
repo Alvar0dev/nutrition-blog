@@ -58,12 +58,12 @@ export default function Navbar({ children, pathname = '/' }) {
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={`transition-colors relative group font-display py-1 ${
-                    active ? 'text-primary' : 'text-accent hover:text-primary'
+                    active ? 'text-primary-light' : 'text-accent hover:text-primary-light'
                   }`}
                 >
                   {label}
                   <span
-                    className={`absolute bottom-0 left-0 w-full h-0.5 bg-primary transform transition-transform duration-300 ${
+                    className={`absolute bottom-0 left-0 w-full h-0.5 bg-primary-light transform transition-transform duration-300 ${
                       active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
                     }`}
                   ></span>
@@ -79,7 +79,7 @@ export default function Navbar({ children, pathname = '/' }) {
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             aria-label={isOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
-            className="md:hidden inline-flex items-center justify-center p-2.5 rounded-lg text-accent hover:text-primary hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+            className="md:hidden inline-flex items-center justify-center p-2.5 rounded-lg text-accent hover:text-primary-light hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-light transition-colors"
           >
             <svg
               className="w-7 h-7"
@@ -124,8 +124,8 @@ export default function Navbar({ children, pathname = '/' }) {
                 onClick={() => setIsOpen(false)}
                 className={`block px-4 py-3 rounded-lg font-display text-lg transition-colors ${
                   active
-                    ? 'bg-primary/15 text-primary border-l-4 border-primary'
-                    : 'text-accent hover:bg-white/5 hover:text-primary'
+                    ? 'bg-primary/15 text-primary-light border-l-4 border-primary-light'
+                    : 'text-accent hover:bg-white/5 hover:text-primary-light'
                 }`}
               >
                 {label}

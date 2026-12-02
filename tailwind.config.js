@@ -11,6 +11,7 @@ export default {
       },
       colors: {
         'primary': '#8B0000',
+        'primary-light': '#F05252',
         'secondary': '#111111',
         'silver': '#C0C0C0',
         'accent': '#FFFFFF',
