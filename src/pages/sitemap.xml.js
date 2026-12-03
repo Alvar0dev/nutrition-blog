@@ -1,4 +1,5 @@
 import { getPublishedPosts } from '../lib/posts.js';
+import { resolveSiteUrl } from '../lib/site.js';
 
 const PUBLIC_ROUTES = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
@@ -14,7 +15,7 @@ const PUBLIC_ROUTES = [
 ];
 
 export async function GET({ site }) {
-  const baseUrl = site ? site.origin : 'https://nutricionalcoach.com';
+  const baseUrl = resolveSiteUrl(site).origin;
   const defaultLastmod = new Date().toISOString().split('T')[0];
   const posts = await getPublishedPosts();
 

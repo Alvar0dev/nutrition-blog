@@ -1,4 +1,6 @@
 ---
+import { resolveCanonicalUrl, resolveSiteUrl } from '../lib/site.js';
+
 interface Props {
   title: string;
   description: string;
@@ -10,8 +12,8 @@ interface Props {
 }
 
 const { title, description, image, pathname, noindex = false, ogType = 'website' } = Astro.props;
-const siteUrl = Astro.site ?? new URL('https://nutricionalcoach.com');
-const url = new URL(pathname, siteUrl).href;
+const siteUrl = resolveSiteUrl(Astro.site);
+const url = resolveCanonicalUrl(pathname, Astro.site);
 
 const structuredData = {
   '@context': 'https://schema.org',

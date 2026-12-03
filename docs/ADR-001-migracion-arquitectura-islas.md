@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.1`)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.2`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-02
+- **Última revisión:** 2026-12-03
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -165,24 +165,32 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   1. **Separación de tokens por luminancia de fondo:** Se conservó `'primary': '#8B0000'` sin modificar en `tailwind.config.js` para fondos claros y superficies `bg-primary text-accent` (`10.01:1`), y se añadió `'primary-light': '#F05252'` exclusivamente para textos, bordes activos e indicadores de foco sobre superficies oscuras (`5.43:1` sobre `#111111`, `5.29:1` sobre `bg-primary/15` `#230E0E` y `4.84:1` sobre `hover:bg-white/5` `#1D1D1D`).
   2. **Sustitución selectiva y estado hover de máximo contraste:** Se aplicó `primary-light` en los 11 componentes/páginas afectados sobre `bg-secondary` (dejando intactos los enlaces sobre `bg-accent` en `/servicios/*` y `/blog/[slug]`) y se reemplazó `group-hover:text-opacity-80` por `group-hover:text-accent` (`18.88:1`) en `src/pages/blog/index.astro`. Tras redesplegar con `cf deploy ./dist`, todas las rutas auditadas en Lighthouse alcanzaron **100/100** en Accessibility (móvil y escritorio).
 
+### 4.14. Alineación SEO canónica a coste 0 € y eliminación de redirecciones en `canonical` (`v1.4.2`)
+- **Problema:** Al confirmar que el proyecto permanecería en la capa gratuita (`0 €/mes`) sobre `https://nutrition-blog.adevdam.workers.dev` sin adquirir el dominio `.com` (`nutricionalcoach.com` sin registro WHOIS/RDAP activo), surgieron dos incoherencias técnicas reales en producción:
+  1. **Origen inexistente en metadatos y sitemap:** `astro.config.mjs`, `public/robots.txt` y cuatro respaldos duplicados en `BaseHead.astro`, `Layout.astro`, `sitemap.xml.js` y `blog/[slug].astro` seguían emitiendo `https://nutricionalcoach.com` en `<link rel="canonical">`, Open Graph, JSON-LD y las `19` URLs de `/sitemap.xml`.
+  2. **Desajuste de barra final en `<link rel="canonical">`:** En Astro 7 (`trailingSlash: 'ignore'` por defecto), `Astro.url.pathname` devolvía `/blog/` y `/servicios/` con barra final en compilación estática, mientras que `sitemap.xml.js` y `cloudflare.config.ts` (`htmlHandling: 'drop-trailing-slash'`) operan sobre URLs sin barra final (`/blog`, `/servicios`), provocando que `<link rel="canonical">` y `og:url` apuntaran a rutas que devuelven redirección HTTP `307`.
+- **Solución:**
+  1. **Fuente única de verdad (`src/lib/site.js`):** Se centralizó `DEFAULT_SITE_URL = 'https://nutrition-blog.adevdam.workers.dev'`, `resolveSiteUrl(site)` y `resolveCanonicalUrl(pathname, site)` (eliminando la barra final en rutas no raíz), cubiertos con pruebas unitarias en `tests/site.test.js` (`node --test`, `7/7` en verde).
+  2. **Sincronización integral y preservación de contacto:** `astro.config.mjs`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js`, `blog/[slug].astro` y `public/robots.txt` consumen ahora el origen activo gratuito sin barra final (conservando `info@nutricionalcoach.com` únicamente como dirección de correo). Se verificó en producción paridad `1:1` entre `<link rel="canonical">`, `og:url`, `sitemap.xml` (`19/19` URLs), `robots.txt` y `HTTP 200` directo, manteniendo **100/100/100/100** en Lighthouse.
+
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.4.1` — Producción real en Cloudflare)
+## 5. Métricas consolidadas del sistema (`v1.4.2` — Producción real en Cloudflare)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3) | En vivo |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo |
 | **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/servicios/asesoramiento`, `/contacto`; `/` móvil y escritorio) | Óptimo |
 | **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`40 ms` en `/` escritorio, `60 ms` en `/blog` móvil) | Óptimo |
-| **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s` (móvil) | Excelente |
+| **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s – 0.9 s` (móvil) | Excelente |
 | **Largest Contentful Paint (LCP)** | `0.3 s` (escritorio) / `0.9 s – 1.7 s` (móvil) | Excelente |
 | **Total Blocking Time (TBT)** | `0 ms` en todas las rutas (móvil y escritorio) | Sin bloqueo |
-| **Cumulative Layout Shift (CLS)** | `0 – 0.016` | Sin saltos visuales |
+| **Cumulative Layout Shift (CLS)** | `0 – 0.017` | Sin saltos visuales |
 | **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
 | **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`, Email/Password + Google OAuth verificados en vivo) | Aislado y verificado en vivo |
-| **Pruebas unitarias (`npm test`)** | **4/4** (`node --test`, `0` dependencias extra) | En verde |
+| **Pruebas unitarias (`npm test`)** | **7/7** (`node --test`: `4` de Auth + `3` de origen/canonical, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **94 activos** desplegados en Cloudflare | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap** | **19 URLs** canónicas con `lastmod` dinámico (`Cache-Control: max-age=3600`) | 100% indexable |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`) | 100% indexable |
 

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /login
 
-Sitemap: https://nutricionalcoach.com/sitemap.xml
+Sitemap: https://nutrition-blog.adevdam.workers.dev/sitemap.xml

@@ -1,10 +1,10 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.1`), incluyendo el despliegue verificado en producción global sobre **Cloudflare Workers Static Assets** y **100/100** en todas las métricas Lighthouse.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.2`), incluyendo el despliegue verificado en producción global a **coste 0 €/mes** sobre **Cloudflare Workers Static Assets** y **100/100** en todas las métricas Lighthouse.
 
 ---
 
-## 1. Resumen de Estado (`v1.4.1`)
+## 1. Resumen de Estado (`v1.4.2`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 | **Media (P2)** | **Pie de Página & Tipografía** | Logo duplicado en `Footer.astro`, salto de jerarquía `<h4>` y peso único 400 en Poppins. | **Completado** | Jerarquía semántica `<h2>` en `Footer.astro`, enlace directo a WhatsApp, eliminación de logo redundante e importación de pesos `400`, `600` y `700` de `@fontsource/poppins`. |
 | **Media (P2)** | **Caché CDN & Despliegue** | Sin reglas explícitas de caché HTTP ni despliegue en producción edge verificado. | **Completado (`v1.4.0`)** | Publicado en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`) con `cloudflare.config.ts` (`drop-trailing-slash`, `404-page`), `cf deploy ./dist`, `public/_headers` verificado en vivo (`CF-Cache-Status: HIT`, HTTP/3) y `vercel.json` como alternativa portable. |
 | **Media (P2)** | **Contraste WCAG 2.1 AA** | `text-primary` (`#8B0000`) sobre `bg-secondary` (`#111111`) ofrecía `1.89:1`, penalizando Accessibility (`95` desktop / `96` blog). | **Completado (`v1.4.1`)** | Añadido token `'primary-light': '#F05252'` (`>= 4.84:1` en todos los estados oscuros y hover) en `tailwind.config.js` y aplicado sobre superficies oscuras en `Navbar`, `Footer`, `ServiceCard`, `/blog`, `/blog/[slug]` y `/servicios/*` (`100/100` en todas las vistas). |
+| **Media (P2)** | **SEO Canónico a Coste 0 €** | `astro.config.mjs`, `robots.txt` y respaldos apuntaban a `nutricionalcoach.com` (sin registro) y `canonical` incluía barra final (`/blog/`) frente a `drop-trailing-slash`. | **Completado (`v1.4.2`)** | Centralizado `src/lib/site.js` (`DEFAULT_SITE_URL` + `resolveCanonicalUrl`, cubierto en `tests/site.test.js`) alineando canonical, Open Graph, JSON-LD, `sitemap.xml` y `robots.txt` con `https://nutrition-blog.adevdam.workers.dev` sin barra final ni `307`. |
 | **Baja (P3)** | **Higiene de Dependencias** | Paquetes y activos huérfanos del boilerplate anterior (`@heroicons/react`, `react.svg`, etc.). | **Completado** | Limpieza de `package.json`, `eslint.config.js`, `tailwind.config.js` y eliminación de activos fantasma en `src/assets/`. |
 
 ---
@@ -80,11 +81,15 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 - **Por qué:** Mantener un único hex `#8B0000` (`primary`) para texto sobre blanco (`10.01:1`) y texto sobre negro (`1.89:1`) rompe el mínimo WCAG AA (`4.5:1`), provocando `95/100` en `/` escritorio y `96/100` en `/blog` móvil, además de bajo contraste en el menú móvil desplegable y en las tarjetas/listas oscuras. Además, un tono `#EF4444` habría quedado en `4.48:1` bajo `hover:bg-white/5` (`#1D1D1D`), y `group-hover:text-opacity-80` atenuaba el rojo sobre `#111111` a `3.83:1`.
 - **Cómo se resolvió:** Se conservó `'primary': '#8B0000'` para fondos blancos y botones (`bg-primary text-accent`) y se incorporó `'primary-light': '#F05252'` en `tailwind.config.js` (`5.43:1` sobre `#111111`, `5.29:1` sobre `bg-primary/15` y `4.84:1` sobre `hover:bg-white/5`), aplicándolo solo sobre `bg-secondary` en `Navbar.jsx`, `Footer.astro`, `ServiceCard.astro`, `/blog` (con `group-hover:text-accent` `18.88:1`), `/blog/[slug]` y `/servicios/*.astro`, logrando **100/100** en las cuatro categorías de Lighthouse en producción real.
 
+### 2.11. Fuente Única de Origen Canónico y Cero Redirecciones a Coste 0 € (`v1.4.2`)
+- **Por qué:** Al decidir mantener el proyecto a coste `0 €/mes` en `https://nutrition-blog.adevdam.workers.dev` (ya que `nutricionalcoach.com` no figura registrado y adquirir un `.com` implica pago anual), dejar el dominio no adquirido en `astro.config.mjs` y `public/robots.txt` hacía que Googlebot recibiera etiquetas `canonical`, `og:url`, JSON-LD y un `Sitemap:` apuntando a un host inexistente. Además, `Astro.url.pathname` devolvía barras finales (`/blog/`) que chocaban con `htmlHandling: 'drop-trailing-slash'` (`307`) y con el formato limpio de `/sitemap.xml`.
+- **Cómo se resolvió:** Se extrajo `src/lib/site.js` (`DEFAULT_SITE_URL`, `resolveSiteUrl`, `resolveCanonicalUrl`) con pruebas en `tests/site.test.js` (`7/7` en verde), reutilizándolo en `astro.config.mjs`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js` y `blog/[slug].astro`, junto con `public/robots.txt`, para garantizar paridad exacta `1:1` sin barra final ni redirecciones.
+
 ---
 
-## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.1`)
+## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.2`)
 
-Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el portal `/login` (Email/Contraseña + Google OAuth verificados en vivo) y las 7 auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), solo restan acciones operativas dependientes de dominio/terceros (detalle completo en [`plan.md`](../plan.md)):
+Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el SEO canónico alineado a coste `0 €/mes`, el portal `/login` (Email/Contraseña + Google OAuth verificados en vivo) y las auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), solo restan mejoras opcionales en capa gratuita o futuras ampliaciones (detalle en [`plan.md`](../plan.md)):
 
-1. **Dominio propio `nutricionalcoach.com` (`v1.5.0`, acción DNS/consola):** vincular `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* en Cloudflare Workers (`domains` en `cloudflare.config.ts`) y en *Authorized domains* de Firebase cuando el DNS esté disponible, y enviar el sitemap a Google Search Console.
-2. **Mejoras opcionales futuras:** conectar Cloudflare Workers Builds para CI/CD automático por `git push` y añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen.
+1. **CI/CD automático en capa gratuita (Cloudflare Workers Builds):** conectar `Alvar0dev/nutrition-blog` en Cloudflare Dashboard (`3,000` min/mes gratis) para desplegar en cada `git push` sin depender de CLI local.
+2. **Opcionales futuros:** registrar/enlazar un dominio propio (`nutricionalcoach.com`) si en el futuro se decide invertir en dominio anual, o añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen.

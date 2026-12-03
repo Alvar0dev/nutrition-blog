@@ -5,6 +5,7 @@ import BaseHead from '../components/BaseHead.astro';
 import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.astro';
 import defaultOgImage from '../assets/LOGO.png';
+import { resolveSiteUrl } from '../lib/site.js';
 import '../styles/global.css';
 
 interface Props {
@@ -27,7 +28,7 @@ const {
   ogType = 'website',
 } = Astro.props;
 
-const siteUrl = Astro.site ?? new URL('https://nutricionalcoach.com');
+const siteUrl = resolveSiteUrl(Astro.site);
 const imageSrc = typeof image === 'string' ? image : image.src;
 const ogImage = new URL(imageSrc, siteUrl).href;
 ---

@@ -1,10 +1,10 @@
-# Plan de Continuación — Nutricional Coach (`v1.4.1`)
+# Plan de Continuación — Nutricional Coach (`v1.4.2`)
 
-Guía operativa autocontenida del estado actual del proyecto. Con el despliegue en producción real sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), el portal `/login` (Email/Contraseña + Google OAuth) verificado en vivo y la auditoría **Lighthouse a 100/100 en las 4 categorías** tras el pulido WCAG 2.1 AA (`v1.4.1`), solo resta el enlace del dominio propio cuando su DNS esté disponible.
+Guía operativa autocontenida del estado actual del proyecto. Por decisión de producto se mantiene la operación completa a **coste `0 €/mes`** sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`, con peticiones a activos estáticos gratis e ilimitadas) y **Firebase Spark** (`0 €/mes`), con SEO canónico alineado 1:1 (`v1.4.2`), contraste WCAG 2.1 AA al `100/100` (`v1.4.1`) y las cuatro categorías de **Lighthouse en 100/100**.
 
 ---
 
-## Estado actual verificado (`v1.4.1`)
+## Estado actual verificado (`v1.4.2`)
 
 | Módulo | Versión / Estado | Evidencia principal |
 |---|---|---|
@@ -14,40 +14,37 @@ Guía operativa autocontenida del estado actual del proyecto. Con el despliegue 
 | Portal de clientes Firebase Auth en `/login` + cierre en producción | Completado (`v1.3.1` + OAuth `workers.dev`) | `src/components/AuthIsland.jsx`, `src/lib/authHelpers.js`, `tests/auth.test.js` (`4/4`), Email/Password + Google OAuth verificados en vivo, 0 KB Firebase en 20 rutas públicas |
 | Identidad y redes oficiales | Completado (`v1.3.2`) | Eliminados placeholders de Instagram/LinkedIn en `src/components/Footer.astro`; paridad 1:1 con WhatsApp en `sameAs` (`src/components/BaseHead.astro`) |
 | Despliegue en Cloudflare Workers Static Assets | Completado (`v1.4.0`) | Publicado en `https://nutrition-blog.adevdam.workers.dev` (`cloudflare.config.ts`, `cf deploy ./dist`, `0.00 KiB` Worker JS, 94 activos, HTTP/3, `CF-Cache-Status: HIT`) |
-| Contraste WCAG 2.1 AA sobre superficies oscuras (`100/100`) | **Completado (`v1.4.1`)** | Token `'primary-light': '#F05252'` (`>= 4.84:1` en normal/active/hover oscuro) en `tailwind.config.js`, `Navbar`, `Footer`, `ServiceCard`, `/blog`, `/blog/[slug]` y `/servicios/*`; **100/100/100/100** en Lighthouse |
+| Contraste WCAG 2.1 AA sobre superficies oscuras (`100/100`) | Completado (`v1.4.1`) | Token `'primary-light': '#F05252'` (`>= 4.84:1` en normal/active/hover oscuro) en `tailwind.config.js`, `Navbar`, `Footer`, `ServiceCard`, `/blog`, `/blog/[slug]` y `/servicios/*`; **100/100/100/100** en Lighthouse |
+| Alineación SEO canónica a coste `0 €/mes` (`workers.dev`) | **Completado (`v1.4.2`)** | `src/lib/site.js` (`DEFAULT_SITE_URL` + `resolveCanonicalUrl`), `tests/site.test.js` (`3/3`, total `7/7`), `astro.config.mjs`, `public/robots.txt`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js`, `blog/[slug].astro`; paridad 1:1 sin barra final ni redirecciones `307` |
 
 ---
 
 ## Verificación en producción real (`https://nutrition-blog.adevdam.workers.dev`)
 
 - **Arquitectura edge:** despliegue estático puro (*assets-only Worker*, `0.00 KiB` de código Worker, `94` activos) configurado en `cloudflare.config.ts` con `htmlHandling: 'drop-trailing-slash'` y `notFoundHandling: '404-page'`, ejecutable con `npm run deploy` (`npm run build && cf deploy ./dist`).
-- **Cabeceras HTTP y enrutamiento edge (`curl -sSI`):**
+- **Cabeceras HTTP, SEO canónico y enrutamiento edge (`curl -sSI` / `curl -sS`):**
   - `/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/contacto`, `/login` → HTTP `200`, `Cache-Control: public, max-age=0, must-revalidate`, `alt-svc: h3=":443"; ma=86400`.
+  - `<link rel="canonical">` y `<meta property="og:url">` en `/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios` y `/contacto` → coinciden 1:1 con `https://nutrition-blog.adevdam.workers.dev` sin barra final ni `307`.
   - `/blog/` → HTTP `307` hacia `/blog` (URL canónica sin barra final).
   - `/_astro/*` (`Layout.*.css`, `Navbar.*.js`) → HTTP `200`, cabecera única `Cache-Control: public, max-age=31536000, immutable` y `CF-Cache-Status: HIT`.
-  - `/sitemap.xml` → HTTP `200`, `Content-Type: application/xml`, `Cache-Control: public, max-age=3600, must-revalidate`, `19` URLs canónicas.
-  - `/robots.txt` → HTTP `200` (`Disallow: /login` + `Sitemap`).
+  - `/sitemap.xml` → HTTP `200`, `Content-Type: application/xml`, `Cache-Control: public, max-age=3600, must-revalidate`, `19/19` URLs en `https://nutrition-blog.adevdam.workers.dev`.
+  - `/robots.txt` → HTTP `200` (`Disallow: /login` + `Sitemap: https://nutrition-blog.adevdam.workers.dev/sitemap.xml`).
   - `/_headers` → HTTP `404` (no expuesto); `/ruta-inexistente` → HTTP `404` con plantilla corporativa `404.html`.
-- **Lighthouse en vivo (`v1.4.1`, Chrome Headless secuencial):**
-  - `/` (Móvil): **100 / 100 / 100 / 100** (`FCP 0.8 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0`).
-  - `/` (Escritorio): **100 / 100 / 100 / 100** (`FCP 0.2 s`, `LCP 0.3 s`, `TBT 0 ms`, `CLS 0.016`).
-  - `/blog` (Móvil): **100 / 100 / 100 / 100** (`FCP 0.8 s`, `LCP 1.1 s`, `TBT 0 ms`, `CLS 0.002`).
-  - `/blog/la-importancia-del-desayuno` (Móvil): **100 / 100 / 100 / 100** (`FCP 0.8 s`, `LCP 1.7 s`, `TBT 0 ms`, `CLS 0.005`).
-  - `/servicios` (Móvil): **100 / 100 / 100 / 100** (`FCP 0.8 s`, `LCP 1.2 s`, `TBT 0 ms`, `CLS 0.003`).
-  - `/servicios/asesoramiento` (Móvil): **100 / 100 / 100 / 100** (`FCP 0.8 s`, `LCP 0.9 s`, `TBT 0 ms`, `CLS 0`).
-  - `/contacto` (Móvil): **100 / 100 / 100 / 100** (`FCP 0.8 s`, `LCP 0.9 s`, `TBT 0 ms`, `CLS 0.003`).
+- **Lighthouse en vivo (`v1.4.2`, verificación SEO + línea base `v1.4.1`):**
+  - `/` (Móvil, `v1.4.2`): **100 / 100 / 100 / 100** (`canonical: 1`, `robots-txt: 1`, `FCP 0.9 s`, `LCP 1.2 s`, `TBT 0 ms`, `CLS 0.017`).
+  - `/blog/la-importancia-del-desayuno` (Móvil, `v1.4.2`): **100 / 100 / 100 / 100** (`canonical: 1`, `robots-txt: 1`, `FCP 0.9 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0.005`).
+  - `/` (Escritorio), `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto` (`v1.4.1`): **100 / 100 / 100 / 100** (`TBT 0 ms`, `0` fallos a11y).
 - **Portal `/login` e interactividad móvil:** `AuthIsland` hidrata con `0` errores de consola (Email/Contraseña + Google OAuth verificados en vivo), la portada mantiene `0` referencias a Firebase y el menú desplegable móvil (`375×812`) funciona con `0` errores de consola.
 
 ---
 
-## Acciones pendientes
+## Acciones pendientes (capa gratuita y opcionales futuros)
 
-1. **TODO 1 — Enlazar dominio propio `nutricionalcoach.com` (`v1.5.0`, cuando el DNS esté disponible):**
-   - Delegar DNS en Cloudflare, configurar `nutricionalcoach.com` y `www.nutricionalcoach.com` como *Custom Domains* del Worker `nutrition-blog` (y declararlos en `domains` de `cloudflare.config.ts`).
-   - Añadir ambos hostnames en **Firebase Console → Authentication → Settings → Authorized domains** *(efecto inmediato sin redeploy)*.
-   - Verificar en vivo `curl.exe -sSI` (HTTPS/HTTP/3, redirección `www`, `_headers`, `/sitemap.xml` apuntando a `https://nutricionalcoach.com`), `/login`, Lighthouse y registrar el sitemap en Google Search Console.
+1. **TODO 1 — CI/CD automático en capa gratuita (Cloudflare Workers Builds, `3,000` min/mes gratis):**
+   - Conectar `Alvar0dev/nutrition-blog` desde **Cloudflare Dashboard → Workers & Pages → `nutrition-blog` → Settings → Builds → Connect** (autorizando la GitHub App de Cloudflare), configurar build `npm run build` + deploy `npx cf deploy ./dist` (con Node `>= 22.23.0`) y cargar las 6 variables `PUBLIC_FIREBASE_*` como variables de build para automatizar futuros `git push`.
+   - Dar de alta `https://nutrition-blog.adevdam.workers.dev/sitemap.xml` en **Google Search Console** (opcional, gratis).
 2. **TODO 2 — Mejoras opcionales futuras:**
-   - **CI/CD automático (Cloudflare Workers Builds):** conectar `Alvar0dev/nutrition-blog` (`main`, build `npm run build`, deploy `npx cf deploy ./dist`, Node `>= 22.23.0`) cargando las 6 variables `PUBLIC_FIREBASE_*` como build vars.
+   - **Dominio propio (si se decide adquirir más adelante):** `nutricionalcoach.com` no está registrado actualmente (`cf intel whois get` → `found: false`) y el registro `.com` es de pago anual; si algún día se adquiere un dominio propio, bastará con crear la zona DNS gratuita en Cloudflare, añadirlo en *Custom Domains* + `cloudflare.config.ts` (`domains`), actualizar `DEFAULT_SITE_URL` en `src/lib/site.js` + `public/robots.txt` y registrarlo en *Authorized domains* de Firebase Console.
    - **Redes sociales adicionales:** si más adelante se publican perfiles oficiales de Instagram o LinkedIn, añadirlos en `src/components/Footer.astro` y en `sameAs` de `src/components/BaseHead.astro`, validando el JSON-LD en `https://validator.schema.org/`.
 
 ---

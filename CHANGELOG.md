@@ -4,6 +4,20 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [1.4.2] - 2026-12-03
+
+### Añadido
+- Módulo compartido `src/lib/site.js` (`DEFAULT_SITE_URL`, `resolveSiteUrl`, `resolveCanonicalUrl`) y suite de pruebas `tests/site.test.js` (`node --test`, `7/7` pruebas en total) como fuente única de verdad para el origen público gratuito `https://nutrition-blog.adevdam.workers.dev` y la normalización canónica sin barra final.
+
+### Corregido
+- Alineación SEO a coste `0 €/mes` tras mantener `https://nutrition-blog.adevdam.workers.dev` como origen público definitivo sin adquirir dominio `.com`: actualizados `astro.config.mjs`, `public/robots.txt`, `src/layouts/Layout.astro`, `src/components/BaseHead.astro`, `src/pages/sitemap.xml.js` y `src/pages/blog/[slug].astro` (conservando `info@nutricionalcoach.com` como correo de contacto).
+- Desajuste de barra final en `<link rel="canonical">` y `<meta property="og:url">`: `Astro.url.pathname` emitía `/blog/` y `/servicios/` (URLs que redirigen `307` bajo `htmlHandling: 'drop-trailing-slash'`) frente a las rutas sin barra de `/sitemap.xml`; `resolveCanonicalUrl()` elimina la barra final en rutas no raíz para lograr paridad 1:1 sin redirecciones.
+
+### Verificado
+- Redespliegue estático en **`https://nutrition-blog.adevdam.workers.dev`** (`20` archivos actualizados, `74` cacheados), `/robots.txt` (`HTTP 200`, `Sitemap: https://nutrition-blog.adevdam.workers.dev/sitemap.xml`), `/sitemap.xml` (`HTTP 200`, `19/19` URLs en `workers.dev`, `0` referencias antiguas), `<link rel="canonical">` y `og:url` sin barra final en `/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios` y `/contacto`, y Lighthouse en vivo a **100/100/100/100** (`canonical` y `robots-txt` en `1`).
+
+---
+
 ## [1.4.1] - 2026-12-02
 
 ### Añadido

@@ -74,7 +74,8 @@ nutrition-blog/
 │   ├── favicon.svg
 │   └── robots.txt
 ├── tests/
-│   └── auth.test.js                 # Pruebas unitarias nativas (node --test) para helpers y SSR Auth
+│   ├── auth.test.js                 # Pruebas unitarias nativas (node --test) para helpers y SSR Auth
+│   └── site.test.js                 # Pruebas unitarias para origen canónico y normalización de URLs
 └── src/
     ├── content.config.ts            # Colección de contenidos (Astro 7 Content Layer + Zod)
     ├── assets/                      # Activos gráficos originales procesados por astro:assets
@@ -83,7 +84,8 @@ nutrition-blog/
     ├── lib/
     │   ├── authHelpers.js           # Validación de credenciales, config y errores Firebase en español
     │   ├── firebase.js              # Inicialización segura de Firebase Auth (solo navegador)
-    │   └── posts.js                 # Fuente única de verdad (filtrado, ordenación y tiempo de lectura)
+    │   ├── posts.js                 # Fuente única de verdad (filtrado, ordenación y tiempo de lectura)
+    │   └── site.js                  # Fuente única de origen público y URLs canónicas sin barra final
     ├── components/
     │   ├── BaseHead.astro           # Metadatos SEO, JSON-LD, canonical, Open Graph y Twitter Cards
     │   ├── Footer.astro             # Pie de página estático con logotipo WebP y contacto
