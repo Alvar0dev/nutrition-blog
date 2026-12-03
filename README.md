@@ -110,7 +110,7 @@ nutrition-blog/
 
 ---
 
-## Métricas de Rendimiento Verificadas en Producción (Lighthouse `v1.4.1`)
+## Métricas de Rendimiento Verificadas en Producción (Lighthouse `v1.4.1` + re-check `v1.4.2`)
 
 Resultados medidos en vivo sobre **`https://nutrition-blog.adevdam.workers.dev`** (Cloudflare Workers Static Assets, HTTP/3):
 
@@ -123,5 +123,7 @@ Resultados medidos en vivo sobre **`https://nutrition-blog.adevdam.workers.dev`*
 | `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.2 s` | `0 ms` | `0.003` |
 | `/servicios/asesoramiento` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0` |
 | `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0.003` |
+
+*(En `v1.4.2` se re-verificaron en móvil `/` — `FCP 0.9 s`, `LCP 1.2 s`, `TBT 0 ms`, `CLS 0.017` — y `/blog/la-importancia-del-desayuno` — `FCP 0.9 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0.005` — manteniendo **100/100/100/100** con `canonical: 1` y `robots-txt: 1`).*
 
 Para ver el detalle completo de compresión de imágenes consulta [`docs/PERFORMANCE_AUDIT.md`](docs/PERFORMANCE_AUDIT.md), el informe de calidad y maquetación en [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md), la hoja de ruta en [`docs/POST_PRODUCTION_ROADMAP.md`](docs/POST_PRODUCTION_ROADMAP.md), el plan operativo de trabajo en [`docs/PLAN_FASE_2_EJECUCION.md`](docs/PLAN_FASE_2_EJECUCION.md), la guía rápida de continuación en [`plan.md`](plan.md) y el historial de versiones en [`CHANGELOG.md`](CHANGELOG.md).

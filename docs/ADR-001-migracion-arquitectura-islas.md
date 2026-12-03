@@ -61,6 +61,13 @@ Durante la auditoría técnica inicial sobre la primera versión en React + Vite
   - Todas las imágenes locales y las 29 fotografías remotas de Pexels se procesan en tiempo de compilación a formato **WebP** con dimensiones `width` y `height` explícitas.
   - Las fuentes `Poppins` (`400`, `600`, `700`) y `Permanent Marker` se sirven desde paquetes locales `@fontsource/*` compilados en `/_astro/*.woff2` con `font-display: swap` y `unicode-range`.
 
+### 3.5. Elección de plataforma gratuita: Cloudflare Workers Static Assets vs. Cloudflare Pages y Firebase Hosting
+- **Por qué:** El usuario requirió mantener la operación estrictamente a coste **`0 €/mes`** y garantizar que el alojamiento gratuito soportara tráfico estático sin fricción ni duplicación de infraestructuras.
+- **Comparativa y decisión:**
+  - Al generar `./dist` contenido 100% pre-renderizado (**0 SSR**, `0.00 KiB` de código Worker JavaScript), **Cloudflare Workers Static Assets** entrega peticiones y ancho de banda de archivos estáticos **gratis e ilimitados** en el plan Free (tope de subida: `20,000` archivos por versión y `25 MiB` por archivo; este proyecto genera `95` archivos en `dist/`), sin consumir la cuota diaria de invocaciones JS del Worker (`100,000` req/día).
+  - La documentación oficial vigente de Cloudflare recomienda **Workers + Workers Static Assets** por encima de **Cloudflare Pages** para todo sitio estático o SPA nuevo, evitando mantener configuraciones duplicadas.
+  - **Firebase** permanece acotado al plan gratuito **Spark (`0 €/mes`)** exclusivamente para autenticación (`/login`), descartando Firebase Hosting en plan Blaze y el registro de pago de `nutricionalcoach.com`.
+
 ---
 
 ## 4. Dificultades técnicas encontradas y resolución de ingeniería
@@ -190,7 +197,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`, Email/Password + Google OAuth verificados en vivo) | Aislado y verificado en vivo |
 | **Pruebas unitarias (`npm test`)** | **7/7** (`node --test`: `4` de Auth + `3` de origen/canonical, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
-| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **94 activos** desplegados en Cloudflare | SSG de alta velocidad |
+| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **95 archivos estáticos** en `./dist` (`0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
 | **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`) | 100% indexable |
 

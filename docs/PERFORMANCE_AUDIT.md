@@ -1,12 +1,12 @@
 # Auditoría de Rendimiento y Core Web Vitals
 
-Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)** y la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
+Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)**, la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`) y la alineación SEO canónica a coste `0 €/mes` (`v1.4.2`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
 
 ---
 
-## 1. Resultados de Lighthouse en Producción Real (`v1.4.1`)
+## 1. Resultados de Lighthouse en Producción Real (`v1.4.1` — `v1.4.2`)
 
-### 1.1. Producción en vivo sobre Cloudflare Global Edge (`https://nutrition-blog.adevdam.workers.dev`)
+### 1.1. Línea base completa de 7 rutas (`v1.4.1`, 2026-12-02) sobre Cloudflare Global Edge (`https://nutrition-blog.adevdam.workers.dev`)
 
 Auditoría ejecutada secuencialmente con **Lighthouse CLI** (Chrome Headless, 2026-12-02) contra la URL pública desplegada sobre **Cloudflare Workers Static Assets** (HTTP/3, compresión automática y `_headers` activos):
 
@@ -19,6 +19,15 @@ Auditoría ejecutada secuencialmente con **Lighthouse CLI** (Chrome Headless, 20
 | `/servicios` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `1.2 s` | `0 ms` | `0.003` | `0.8 s` | `180 ms` |
 | `/servicios/asesoramiento` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0` | `0.8 s` | `220 ms` |
 | `/contacto` (Móvil) | **100** | **100** | **100** | **100** | `0.8 s` | `0.9 s` | `0 ms` | `0.003` | `0.8 s` | `230 ms` |
+
+### 1.1b. Re-verificación SEO canónica en vivo (`v1.4.2`, 2026-12-03)
+
+Tras alinear `canonical`, `og:url`, JSON-LD, `/sitemap.xml` y `/robots.txt` sobre `https://nutrition-blog.adevdam.workers.dev` sin barra final:
+
+| Ruta (Factor de forma) | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | Auditorías SEO clave |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `/` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.2 s` | `0 ms` | `0.017` | `canonical: 1`, `robots-txt: 1` |
+| `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.4 s` | `0 ms` | `0.005` | `canonical: 1`, `robots-txt: 1` |
 
 ### 1.2. Verificación de Cabeceras HTTP y Caché Edge en Producción (`curl -sSI`)
 
