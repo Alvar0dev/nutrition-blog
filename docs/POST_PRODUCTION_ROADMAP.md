@@ -1,10 +1,10 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.2`), incluyendo el despliegue verificado en producción global a **coste 0 €/mes** sobre **Cloudflare Workers Static Assets** y **100/100** en todas las métricas Lighthouse.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.3`), incluyendo el despliegue verificado en producción global a **coste 0 €/mes** sobre **Cloudflare Workers Static Assets**, el alta en **Google Search Console** y **100/100** en todas las métricas Lighthouse.
 
 ---
 
-## 1. Resumen de Estado (`v1.4.2`)
+## 1. Resumen de Estado (`v1.4.3`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 | **Media (P2)** | **Caché CDN & Despliegue** | Sin reglas explícitas de caché HTTP ni despliegue en producción edge verificado. | **Completado (`v1.4.0`)** | Publicado en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`) con `cloudflare.config.ts` (`drop-trailing-slash`, `404-page`), `cf deploy ./dist`, `public/_headers` verificado en vivo (`CF-Cache-Status: HIT`, HTTP/3) y `vercel.json` como alternativa portable. |
 | **Media (P2)** | **Contraste WCAG 2.1 AA** | `text-primary` (`#8B0000`) sobre `bg-secondary` (`#111111`) ofrecía `1.89:1`, penalizando Accessibility (`95` desktop / `96` blog). | **Completado (`v1.4.1`)** | Añadido token `'primary-light': '#F05252'` (`>= 4.84:1` en todos los estados oscuros y hover) en `tailwind.config.js` y aplicado sobre superficies oscuras en `Navbar`, `Footer`, `ServiceCard`, `/blog`, `/blog/[slug]` y `/servicios/*` (`100/100` en todas las vistas). |
 | **Media (P2)** | **SEO Canónico a Coste 0 €** | `astro.config.mjs`, `robots.txt` y respaldos apuntaban a `nutricionalcoach.com` (sin registro) y `canonical` incluía barra final (`/blog/`) frente a `drop-trailing-slash`. | **Completado (`v1.4.2`)** | Centralizado `src/lib/site.js` (`DEFAULT_SITE_URL` + `resolveCanonicalUrl`, cubierto en `tests/site.test.js`) alineando canonical, Open Graph, JSON-LD, `sitemap.xml` y `robots.txt` con `https://nutrition-blog.adevdam.workers.dev` sin barra final ni `307`. |
+| **Media (P2)** | **Alta en Google Search Console** | Propiedad sin verificar en Search Console y sitemap sin enviar tras fijar `workers.dev`. | **Completado (`v1.4.3`)** | Verificación automática por *Etiqueta HTML* (`GOOGLE_SITE_VERIFICATION` en `src/lib/site.js` + `BaseHead.astro` solo en `/`, `8/8` tests) evitando redirección `307` de `drop-trailing-slash` sobre `/*.html`; `/sitemap.xml` enviado el `2026-12-07`. |
 | **Baja (P3)** | **Higiene de Dependencias** | Paquetes y activos huérfanos del boilerplate anterior (`@heroicons/react`, `react.svg`, etc.). | **Completado** | Limpieza de `package.json`, `eslint.config.js`, `tailwind.config.js` y eliminación de activos fantasma en `src/assets/`. |
 
 ---
@@ -85,11 +86,15 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 - **Por qué:** Al decidir mantener el proyecto a coste `0 €/mes` en `https://nutrition-blog.adevdam.workers.dev` (ya que `nutricionalcoach.com` no figura registrado y adquirir un `.com` implica pago anual), dejar el dominio no adquirido en `astro.config.mjs` y `public/robots.txt` hacía que Googlebot recibiera etiquetas `canonical`, `og:url`, JSON-LD y un `Sitemap:` apuntando a un host inexistente. Además, `Astro.url.pathname` devolvía barras finales (`/blog/`) que chocaban con `htmlHandling: 'drop-trailing-slash'` (`307`) y con el formato limpio de `/sitemap.xml`. También se evaluó frente a Cloudflare Pages y Firebase Hosting (Blaze), confirmando que **Workers Static Assets** (*assets-only*, `0.00 KiB` Worker JS, `95` archivos en `./dist`) ofrece exactamente las mismas peticiones y tráfico estático gratis e ilimitados en Free (`20,000` archivos max, `25 MiB`/archivo) siendo la opción recomendada por Cloudflare para sitios nuevos sin duplicar proyectos ni pasar a Blaze.
 - **Cómo se resolvió:** Se extrajo `src/lib/site.js` (`DEFAULT_SITE_URL`, `resolveSiteUrl`, `resolveCanonicalUrl`) con pruebas en `tests/site.test.js` (`7/7` en verde), reutilizándolo en `astro.config.mjs`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js` y `blog/[slug].astro`, junto con `public/robots.txt`, para garantizar paridad exacta `1:1` sin barra final ni redirecciones.
 
+### 2.12. Verificación en Google Search Console mediante Etiqueta HTML en Portada (`v1.4.3`)
+- **Por qué:** Al registrar `https://nutrition-blog.adevdam.workers.dev/` en **Google Search Console** sin zona DNS propia (descartando DNS TXT), subir el archivo HTML recomendado (`google4280dcef29e034b0.html`) habría servido una redirección `307` bajo `htmlHandling: 'drop-trailing-slash'` en Cloudflare Workers Static Assets.
+- **Cómo se resolvió:** Se exportó `GOOGLE_SITE_VERIFICATION` en `src/lib/site.js` (`8/8` en `node --test`) y se emitió `<meta name="google-site-verification" ...>` en `BaseHead.astro` únicamente cuando `url === ${siteUrl.origin}/`. Tras desplegar `v1.4.3`, Search Console verificó la propiedad automáticamente y recibió `/sitemap.xml` (`Googlebot` UA verificado en `HTTP 200`, en espera de su primera lectura programada).
+
 ---
 
-## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.2`)
+## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.3`)
 
-Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el SEO canónico alineado a coste `0 €/mes`, el portal `/login` (Email/Contraseña + Google OAuth verificados en vivo) y las auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), solo restan mejoras opcionales en capa gratuita o futuras ampliaciones (detalle en [`plan.md`](../plan.md)):
+Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), las cabeceras edge, el SEO canónico a coste `0 €/mes`, el alta verificada en **Google Search Console** (`v1.4.3`), el portal `/login` (Email/Contraseña + Google OAuth verificados en vivo) y las auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), solo restan acciones operativas en capa gratuita y ampliaciones opcionales futuras (detalle en [`plan.md`](../plan.md)):
 
-1. **CI/CD automático en capa gratuita (Cloudflare Workers Builds):** conectar `Alvar0dev/nutrition-blog` en Cloudflare Dashboard (`3,000` min/mes gratis) para desplegar en cada `git push` sin depender de CLI local.
+1. **CI/CD automático en capa gratuita (Cloudflare Workers Builds — pendiente de login + GitHub App):** conectar `Alvar0dev/nutrition-blog` en Cloudflare Dashboard (`3,000` min/mes gratis) tras superar el inicio de sesión con Turnstile y autorizar la GitHub App; además, confirmar en Search Console la primera lectura de `/sitemap.xml`.
 2. **Opcionales futuros:** registrar/enlazar un dominio propio (`nutricionalcoach.com`) si en el futuro se decide invertir en dominio anual, o añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen.

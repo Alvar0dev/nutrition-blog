@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.2`)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.3`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-03
+- **Última revisión:** 2026-12-07
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -180,9 +180,18 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   1. **Fuente única de verdad (`src/lib/site.js`):** Se centralizó `DEFAULT_SITE_URL = 'https://nutrition-blog.adevdam.workers.dev'`, `resolveSiteUrl(site)` y `resolveCanonicalUrl(pathname, site)` (eliminando la barra final en rutas no raíz), cubiertos con pruebas unitarias en `tests/site.test.js` (`node --test`, `7/7` en verde).
   2. **Sincronización integral y preservación de contacto:** `astro.config.mjs`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js`, `blog/[slug].astro` y `public/robots.txt` consumen ahora el origen activo gratuito sin barra final (conservando `info@nutricionalcoach.com` únicamente como dirección de correo). Se verificó en producción paridad `1:1` entre `<link rel="canonical">`, `og:url`, `sitemap.xml` (`19/19` URLs), `robots.txt` y `HTTP 200` directo, manteniendo **100/100/100/100** en Lighthouse.
 
+### 4.15. Alta en Google Search Console bajo `workers.dev` y bloqueo de autorización CI/CD (`v1.4.3`)
+- **Problema:** Al dar de alta gratuitamente la propiedad pública en **Google Search Console** (`TODO 1B`) y conectar **Workers Builds** (`TODO 1A`) aparecieron tres restricciones reales del entorno:
+  1. **Sin verificación DNS sobre `workers.dev`:** al utilizar el subdominio gratuito sin zona DNS propia (`cf zones list` → `0`), Search Console solo admite verificación por **prefijo de URL** (`https://nutrition-blog.adevdam.workers.dev/`), no por registro DNS de dominio.
+  2. **Incompatibilidad de `Archivo HTML` con `htmlHandling: 'drop-trailing-slash'`:** Search Console propone como método predeterminado subir `google4280dcef29e034b0.html`, pero Cloudflare Workers Static Assets con `drop-trailing-slash` responde **HTTP `307`** en rutas `/*.html` hacia la URL sin extensión (`/*`), exponiendo la verificación automática a fallos por redirección.
+  3. **Bloqueo OAuth + Turnstile en Workers Builds (`TODO 1A`):** `cf builds repos connections replace` falla con `404 [8000008]` y `cf builds workers get` con `404 [12040]` (`0` build tokens) hasta que un usuario humano supera el inicio de sesión con desafío **Turnstile** en Cloudflare Dashboard y autoriza la GitHub App para `Alvar0dev/nutrition-blog` (`gh auth status` local caducado).
+- **Solución:**
+  1. Se eligió verificación por **Etiqueta HTML** exportando `GOOGLE_SITE_VERIFICATION` en `src/lib/site.js` (cubierta en `tests/site.test.js`, `8/8`) y renderizando `<meta name="google-site-verification" ...>` en `src/components/BaseHead.astro` únicamente cuando `url === ${siteUrl.origin}/` (HTTP `200` directo en `/`, `0` exposición en `/login`).
+  2. Tras redesplegar `v1.4.3` (Version ID `8abb99c8-f494-4bb7-a949-4213bfb2c6e3`), Search Console confirmó **Propiedad verificada automáticamente** y aceptó el envío de `/sitemap.xml` (comprobado `HTTP 200` `application/xml` simulando `Googlebot`, quedando en cola su lectura periódica). `TODO 1A` queda documentado como acción dependiente de sesión interactiva humana en Cloudflare + GitHub.
+
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.4.2` — Producción real en Cloudflare)
+## 5. Métricas consolidadas del sistema (`v1.4.3` — Producción real en Cloudflare)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
@@ -195,9 +204,9 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Cumulative Layout Shift (CLS)** | `0 – 0.017` | Sin saltos visuales |
 | **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
 | **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`, Email/Password + Google OAuth verificados en vivo) | Aislado y verificado en vivo |
-| **Pruebas unitarias (`npm test`)** | **7/7** (`node --test`: `4` de Auth + `3` de origen/canonical, `0` dependencias extra) | En verde |
+| **Pruebas unitarias (`npm test`)** | **8/8** (`node --test`: `4` de Auth + `4` de origen/canonical/verificación, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **95 archivos estáticos** en `./dist` (`0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`) | 100% indexable |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado por meta en `/` | Indexable y verificado |
 

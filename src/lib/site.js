@@ -4,6 +4,11 @@
 export const DEFAULT_SITE_URL = 'https://nutrition-blog.adevdam.workers.dev';
 
 /**
+ * Public Google Search Console URL-prefix HTML meta verification token for the workers.dev origin.
+ */
+export const GOOGLE_SITE_VERIFICATION = 'sxv_V2LlD2SEswQlWM008OH3d9cbU2ENL3mZu7xrR-0';
+
+/**
  * Resolves the effective site URL from Astro's `site` configuration with a single shared fallback.
  *
  * @param {URL | undefined} site

@@ -4,6 +4,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [1.4.3] - 2026-12-07
+
+### Añadido
+- Constante pública `GOOGLE_SITE_VERIFICATION` en `src/lib/site.js` (cubierta en `tests/site.test.js`, `8/8` pruebas en verde) y emisión condicional de `<meta name="google-site-verification" ...>` en `src/components/BaseHead.astro` exclusivamente en la portada `/` (`dist/index.html`, ausente en `/login` y subrutas).
+
+### Verificado
+- Redespliegue estático en **`https://nutrition-blog.adevdam.workers.dev`** (`2` activos subidos, `92` cacheados; Version ID `8abb99c8-f494-4bb7-a949-4213bfb2c6e3`, `0.00 KiB` Worker JS).
+- Comprobación en vivo con `curl.exe` (`1` meta de verificación en `/`, `0` en `/login`, `HTTP 200` `Content-Type: application/xml` en `/sitemap.xml` y `HTTP 200` `text/plain` en `/robots.txt` simulando `Googlebot`).
+- Propiedad `https://nutrition-blog.adevdam.workers.dev/` **verificada automáticamente** en **Google Search Console** mediante *Etiqueta HTML*, evitando la redirección `307` que Cloudflare `htmlHandling: 'drop-trailing-slash'` aplica sobre archivos `/*.html`, y envío inicial de `/sitemap.xml` (`2026-12-07`, pendiente de la primera lectura periódica de Googlebot).
+
+---
+
 ## [1.4.2] - 2026-12-03
 
 ### Añadido

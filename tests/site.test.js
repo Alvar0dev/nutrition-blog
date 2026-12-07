@@ -1,11 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SITE_URL, resolveCanonicalUrl, resolveSiteUrl } from '../src/lib/site.js';
+import {
+  DEFAULT_SITE_URL,
+  GOOGLE_SITE_VERIFICATION,
+  resolveCanonicalUrl,
+  resolveSiteUrl,
+} from '../src/lib/site.js';
 
 test('resolveSiteUrl defaults to the zero-cost workers.dev production origin', () => {
   const url = resolveSiteUrl();
   assert.equal(DEFAULT_SITE_URL, 'https://nutrition-blog.adevdam.workers.dev');
   assert.equal(url.origin, DEFAULT_SITE_URL);
+});
+
+test('GOOGLE_SITE_VERIFICATION exposes the Search Console verification token', () => {
+  assert.equal(GOOGLE_SITE_VERIFICATION, 'sxv_V2LlD2SEswQlWM008OH3d9cbU2ENL3mZu7xrR-0');
 });
 
 test('resolveSiteUrl preserves an explicit site URL when configured', () => {

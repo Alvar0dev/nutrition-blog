@@ -1,5 +1,9 @@
 ---
-import { resolveCanonicalUrl, resolveSiteUrl } from '../lib/site.js';
+import {
+  GOOGLE_SITE_VERIFICATION,
+  resolveCanonicalUrl,
+  resolveSiteUrl,
+} from '../lib/site.js';
 
 interface Props {
   title: string;
@@ -57,6 +61,11 @@ const structuredData = {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
+{
+  url === `${siteUrl.origin}/` && (
+    <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
+  )
+}
 <meta name="theme-color" content="#111111" />
 
 <title>{title}</title>
