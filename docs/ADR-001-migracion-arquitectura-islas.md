@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.3`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-07
+- **Última revisión:** 2026-12-09
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -188,6 +188,13 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 - **Solución:**
   1. Se eligió verificación por **Etiqueta HTML** exportando `GOOGLE_SITE_VERIFICATION` en `src/lib/site.js` (cubierta en `tests/site.test.js`, `8/8`) y renderizando `<meta name="google-site-verification" ...>` en `src/components/BaseHead.astro` únicamente cuando `url === ${siteUrl.origin}/` (HTTP `200` directo en `/`, `0` exposición en `/login`).
   2. Tras redesplegar `v1.4.3` (Version ID `8abb99c8-f494-4bb7-a949-4213bfb2c6e3`), Search Console confirmó **Propiedad verificada automáticamente** y aceptó el envío de `/sitemap.xml` (comprobado `HTTP 200` `application/xml` simulando `Googlebot`, quedando en cola su lectura periódica). `TODO 1A` queda documentado como acción dependiente de sesión interactiva humana en Cloudflare + GitHub.
+
+### 4.16. Diagnóstico en vivo de Googlebot y barrera `reCAPTCHA` en Search Console (`2026-12-09`)
+- **Problema:** Pasadas 48 horas desde el alta en Search Console (`2026-12-07`), `/sitemap.xml` seguía figurando con `Última lectura` vacía y `Estado: No se ha podido obtener` (`0` páginas descubiertas), por lo que era necesario descartar un error de XML, cabecera CDN o bloqueo edge frente a Googlebot antes de modificar `src/pages/sitemap.xml.js` o `public/_headers`.
+- **Diagnóstico y decisión:**
+  1. Se auditó `dist/sitemap.xml` (sin BOM, `3,853` bytes, `19` etiquetas `<loc>`) y se consultaron las **19/19 URLs** en producción con `redirect: 'manual'` y `User-Agent: Googlebot/2.1`, obteniendo **`HTTP 200` directo en todas (`non-200: []`)**.
+  2. Se ejecutó *Prueba en tiempo real* en Google Search Console sobre `https://nutrition-blog.adevdam.workers.dev/`, donde Googlebot devolvió **`La URL está disponible para Google`** (*La página se puede indexar*). Por ello se decidió **no alterar** `sitemap.xml.js` ni `public/_headers` (sin subida innecesaria de versión).
+  3. Al solicitar indexación manual de `/` para acelerar el primer rastreo del sitemap, Search Console presentó un desafío **`reCAPTCHA`**, dejando ese paso y la revalidación final de `/sitemap.xml` pendientes de resolución humana en navegador (mientras Workers Builds mantiene los `3,000` min/mes libres sin usar).
 
 ---
 
