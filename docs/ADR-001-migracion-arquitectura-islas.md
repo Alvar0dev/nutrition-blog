@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.3`)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.4`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-09
+- **Última revisión:** 2026-12-10
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -196,9 +196,16 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   2. Se ejecutó *Prueba en tiempo real* en Google Search Console sobre `https://nutrition-blog.adevdam.workers.dev/`, donde Googlebot devolvió **`La URL está disponible para Google`** (*La página se puede indexar*). Por ello se decidió **no alterar** `sitemap.xml.js` ni `public/_headers` (sin subida innecesaria de versión).
   3. Al solicitar indexación manual de `/` para acelerar el primer rastreo del sitemap, Search Console presentó un desafío **`reCAPTCHA`**, dejando ese paso y la revalidación final de `/sitemap.xml` pendientes de resolución humana en navegador (mientras Workers Builds mantiene los `3,000` min/mes libres sin usar).
 
+### 4.17. Verificación multi-cuenta en Search Console y descarte de migración a AWS Amplify (`v1.4.4`)
+- **Problema:** Al intentar verificar Search Console y conectar Workers Builds desde otra sesión/navegador de usuario (`2026-12-10`), Google solicitó una verificación propia para esa segunda cuenta proponiendo de nuevo descargar un archivo HTML (`307` bajo `drop-trailing-slash`). Además, se evaluó si portar o no el proyecto a **AWS Amplify** frente a Cloudflare Workers Static Assets.
+- **Solución y decisión arquitectónica:**
+  1. Se confirmó en vivo con *Prueba en tiempo real* que `/sitemap.xml` ya pasa `Obtención de página: Correcto` (`¿Se permite el rastreo?: Sí`, `¿Se permite la indexación?: Sí`) y se reenvió el `2026-12-10`.
+  2. Para no revocar la propiedad anterior ni romper la verificación con redirecciones `/*.html`, se amplió `src/lib/site.js` con `GOOGLE_SITE_VERIFICATIONS` (manteniendo `GOOGLE_SITE_VERIFICATION`) y `BaseHead.astro` pasó a emitir ambas etiquetas meta en `/`, desplegado en `v1.4.4` (Version ID `b47a6c2c-fa6b-47f8-af0d-004983f0512c`, `2` etiquetas en `/` y `0` en `/login`) y sincronizado en `main` antes de activar CI/CD.
+  3. **Descarte de AWS Amplify en favor de Cloudflare (`0 €/mes`):** tras contrastar la tarifa vigente (Amplify Basic `$0/mes`: `100 GB`/`1M` req CDN/mes con pausa al agotar cuota y tarjeta obligatoria en AWS), se decidió mantener Cloudflare Workers Static Assets (tráfico estático ilimitado sin tarjeta) salvo que en el futuro se incorpore base de datos backend (donde Amplify Basic incluye `1 GB` PostgreSQL + Auth).
+
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.4.3` — Producción real en Cloudflare)
+## 5. Métricas consolidadas del sistema (`v1.4.4` — Producción real en Cloudflare)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|

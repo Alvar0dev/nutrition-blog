@@ -1,10 +1,10 @@
-# Plan de Continuación — Nutricional Coach (`v1.4.3`)
+# Plan de Continuación — Nutricional Coach (`v1.4.4`)
 
-Guía operativa autocontenida del estado actual del proyecto. Por decisión de producto se mantiene la operación completa a **coste `0 €/mes`** sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`, con peticiones a activos estáticos gratis e ilimitadas) y **Firebase Spark** (`0 €/mes`), con **Google Search Console** verificado (`v1.4.3`), SEO canónico alineado 1:1 (`v1.4.2`), contraste WCAG 2.1 AA al `100/100` (`v1.4.1`) y las cuatro categorías de **Lighthouse en 100/100**.
+Guía operativa autocontenida del estado actual del proyecto. Por decisión de producto se mantiene la operación completa a **coste `0 €/mes`** sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`, con peticiones a activos estáticos gratis e ilimitadas) y **Firebase Spark** (`0 €/mes`), con **Google Search Console** multi-cuenta listo en portada (`v1.4.4`), SEO canónico alineado 1:1 (`v1.4.2`), contraste WCAG 2.1 AA al `100/100` (`v1.4.1`) y las cuatro categorías de **Lighthouse en 100/100**.
 
 ---
 
-## Estado actual verificado (`v1.4.3`)
+## Estado actual verificado (`v1.4.4`)
 
 | Módulo | Versión / Estado | Evidencia principal |
 |---|---|---|
@@ -16,7 +16,7 @@ Guía operativa autocontenida del estado actual del proyecto. Por decisión de p
 | Despliegue en Cloudflare Workers Static Assets | Completado (`v1.4.0`) | Publicado en `https://nutrition-blog.adevdam.workers.dev` (`cloudflare.config.ts`, `cf deploy ./dist`, `0.00 KiB` Worker JS, `95` archivos estáticos en `./dist`, HTTP/3, `CF-Cache-Status: HIT`) |
 | Contraste WCAG 2.1 AA sobre superficies oscuras (`100/100`) | Completado (`v1.4.1`) | Token `'primary-light': '#F05252'` (`>= 4.84:1` en normal/active/hover oscuro) en `tailwind.config.js`, `Navbar`, `Footer`, `ServiceCard`, `/blog`, `/blog/[slug]` y `/servicios/*`; **100/100/100/100** en Lighthouse |
 | Alineación SEO canónica a coste `0 €/mes` (`workers.dev`) | **Completado (`v1.4.2`)** | `src/lib/site.js` (`DEFAULT_SITE_URL` + `resolveCanonicalUrl`), `tests/site.test.js` (`3/3`), `astro.config.mjs`, `public/robots.txt`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js`, `blog/[slug].astro`; paridad 1:1 sin barra final ni redirecciones `307` |
-| Alta en Google Search Console (**TODO 1B**) | **Completado (`v1.4.3` + diagnóstico `2026-12-09`)** | `GOOGLE_SITE_VERIFICATION` en `src/lib/site.js` (`tests/site.test.js`, total `8/8`) y `<meta name="google-site-verification">` solo en `/`; propiedad verificada automáticamente en Search Console, *Prueba en tiempo real* en `/` en verde (`La URL está disponible para Google`), `19/19` `<loc>` en `HTTP 200` con `Googlebot`, y `/sitemap.xml` enviado el `2026-12-07` (solicitud de indexación pausada en `reCAPTCHA`) |
+| Alta en Google Search Console (**TODO 1B**) | **Verificación multi-cuenta desplegada (`v1.4.4`)** | `GOOGLE_SITE_VERIFICATIONS` en `src/lib/site.js` (`tests/site.test.js` `4/4`, total `8/8`) y `2` `<meta name="google-site-verification">` solo en `/`; propiedad principal verificada automáticamente, *Prueba en tiempo real* en verde en `/` y `/sitemap.xml` (`Obtención de página: Correcto`), reenviado el `2026-12-10`, y segunda etiqueta lista para pulsar **VERIFICAR** + `reCAPTCHA` |
 
 ---
 
@@ -30,9 +30,9 @@ Guía operativa autocontenida del estado actual del proyecto. Por decisión de p
   - `/_astro/*` (`Layout.*.css`, `Navbar.*.js`) → HTTP `200`, cabecera única `Cache-Control: public, max-age=31536000, immutable` y `CF-Cache-Status: HIT`.
   - `/sitemap.xml` → HTTP `200`, `Content-Type: application/xml`, `Cache-Control: public, max-age=3600, must-revalidate`, `CF-Cache-Status: HIT`, sin BOM (`3,853` bytes, `19/19` URLs en `https://nutrition-blog.adevdam.workers.dev`); todas las `19/19` rutas `<loc>` respondieron `HTTP 200` directas (`redirect: 'manual'`, `non-200: []`) simulando `Googlebot/2.1`.
   - `/robots.txt` → HTTP `200` (`Disallow: /login` + `Sitemap: https://nutrition-blog.adevdam.workers.dev/sitemap.xml`).
-  - `/` (`v1.4.3`, Version ID `8abb99c8-f494-4bb7-a949-4213bfb2c6e3`) → incluye `<meta name="google-site-verification" ...>` (`1` coincidencia en `/` y `0` en `/login`); propiedad verificada automáticamente en **Google Search Console** y *Prueba en tiempo real* (`2026-12-09`) en verde (`La URL está disponible para Google` / *La página se puede indexar*), mientras `/sitemap.xml` enviado el `2026-12-07` seguía el `2026-12-09` en estado inicial `No se ha podido obtener` y *Solicitar indexación* quedó detenido en desafío humano `reCAPTCHA`.
+  - `/` (`v1.4.4`, Version ID `b47a6c2c-fa6b-47f8-af0d-004983f0512c`) → incluye ambas etiquetas `<meta name="google-site-verification" ...>` (`2` coincidencias en `/` y `0` en `/login`); *Prueba en tiempo real* (`2026-12-10`) sobre `/sitemap.xml` en verde (`Obtención de página: Correcto`, `¿Se permite el rastreo?: Sí`, `¿Se permite la indexación?: Sí`) tras reenviar el sitemap el `2026-12-10` (mientras `/sitemap.xml` en cola sigue en estado inicial `No se ha podido obtener` hasta completar el primer rastreo).
   - `/_headers` → HTTP `404` (no expuesto); `/ruta-inexistente` → HTTP `404` con plantilla corporativa `404.html`.
-- **Lighthouse en vivo (`v1.4.2` SEO + línea base `v1.4.1`; `v1.4.3` solo añade 1 etiqueta `<meta>` en `/`):**
+- **Lighthouse en vivo (`v1.4.2` SEO + línea base `v1.4.1`; `v1.4.3`–`v1.4.4` solo añaden etiquetas `<meta>` en `/`):**
   - `/` (Móvil, `v1.4.2`): **100 / 100 / 100 / 100** (`canonical: 1`, `robots-txt: 1`, `FCP 0.9 s`, `LCP 1.2 s`, `TBT 0 ms`, `CLS 0.017`).
   - `/blog/la-importancia-del-desayuno` (Móvil, `v1.4.2`): **100 / 100 / 100 / 100** (`canonical: 1`, `robots-txt: 1`, `FCP 0.9 s`, `LCP 1.4 s`, `TBT 0 ms`, `CLS 0.005`).
   - `/` (Escritorio), `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto` (`v1.4.1`): **100 / 100 / 100 / 100** (`TBT 0 ms`, `0` fallos a11y).
@@ -42,9 +42,9 @@ Guía operativa autocontenida del estado actual del proyecto. Por decisión de p
 
 ## Acciones pendientes (capa gratuita y opcionales futuros)
 
-1. **TODO 1B (cierre en Google Search Console) — Completar *Solicitar indexación* y comprobar `/sitemap.xml`:**
-   - *Estado (`2026-12-09`):* `Prueba en tiempo real` sobre `/` pasó sin bloqueos ni errores XML en `19/19` `<loc>`, pero `Solicitar indexación` exige superar manualmente el desafío **`reCAPTCHA`** abierto en Search Console.
-   - *Pasos para mañana:* completar el `reCAPTCHA` de *Solicitar indexación* en `/`, ejecutar *Probar URL publicada* + reenviar `/sitemap.xml` en **Google Search Console → Sitemaps** y confirmar la transición de `No se ha podido obtener` a `Correcto` (`19` páginas descubiertas).
+1. **TODO 1B (cierre en Google Search Console) — Pulsar *VERIFICAR*, completar *Solicitar indexación* y comprobar `/sitemap.xml`:**
+   - *Estado (`2026-12-10`):* ambas etiquetas `<meta name="google-site-verification">` ya están en vivo (`v1.4.4`) y en `main`, y `/sitemap.xml` pasó *Prueba en tiempo real* (`Obtención de página: Correcto`) y quedó reenviado el `2026-12-10`.
+   - *Pasos en tu navegador:* pulsar **`VERIFICAR`** en la cuenta Google abierta, completar el **`reCAPTCHA`** de *Solicitar indexación* en `/`, y confirmar en **Google Search Console → Sitemaps** la transición de `No se ha podido obtener` a `Correcto` (`19` páginas descubiertas).
 2. **TODO 1A — CI/CD automático en capa gratuita (Cloudflare Workers Builds, `3,000` min/mes gratis — bloqueado por autorización manual):**
    - *Por qué sigue pendiente (`2026-12-09`):* `npx cf builds workers get` sigue devolviendo `404 [12040]`, `cf builds tokens list` está en `0`, `cf builds limits get` confirma `has_reached_build_minutes_limit: false` (`3,000` min/mes hasta `2026-12-31`), y `cf builds repos connections replace` falla con `404 [8000008]` porque requiere autorizar primero la **GitHub App de Cloudflare Workers & Pages** desde navegador (`dash.cloudflare.com/login` presenta desafío Turnstile y `gh auth status` local está vencido).
    - *Pasos para completarlo:* entrar en **Cloudflare Dashboard → Workers & Pages → `nutrition-blog` → Settings → Builds → Connect → GitHub**, autorizar la app sobre `Alvar0dev/nutrition-blog` (rama `main`), configurar **Build command** `npm run build`, **Deploy command** `npx cf deploy ./dist` (Node `22.23.4` leído desde `.node-version`) y cargar las 6 variables `PUBLIC_FIREBASE_*` de `.env` como variables de build; tras el primer `git push`, comprobar con `npx cf builds workers get` y validar `/login` en vivo. *(Alternativa con tradeoffs: GitHub Actions con `.github/workflows/deploy.yml` usando `npx cf build` + `npx cf deploy --prebuilt --mode production`, aunque exige crear API token y cargar 8 secretos en GitHub.)*

@@ -1,6 +1,6 @@
 ---
 import {
-  GOOGLE_SITE_VERIFICATION,
+  GOOGLE_SITE_VERIFICATIONS,
   resolveCanonicalUrl,
   resolveSiteUrl,
 } from '../lib/site.js';
@@ -62,9 +62,10 @@ const structuredData = {
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
 {
-  url === `${siteUrl.origin}/` && (
-    <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
-  )
+  url === `${siteUrl.origin}/` &&
+    GOOGLE_SITE_VERIFICATIONS.map((token) => (
+      <meta name="google-site-verification" content={token} />
+    ))
 }
 <meta name="theme-color" content="#111111" />
 

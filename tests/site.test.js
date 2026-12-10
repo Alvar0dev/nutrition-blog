@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_SITE_URL,
   GOOGLE_SITE_VERIFICATION,
+  GOOGLE_SITE_VERIFICATIONS,
   resolveCanonicalUrl,
   resolveSiteUrl,
 } from '../src/lib/site.js';
@@ -13,8 +14,12 @@ test('resolveSiteUrl defaults to the zero-cost workers.dev production origin', (
   assert.equal(url.origin, DEFAULT_SITE_URL);
 });
 
-test('GOOGLE_SITE_VERIFICATION exposes the Search Console verification token', () => {
+test('GOOGLE_SITE_VERIFICATIONS exposes Search Console verification tokens for authorized owners', () => {
   assert.equal(GOOGLE_SITE_VERIFICATION, 'sxv_V2LlD2SEswQlWM008OH3d9cbU2ENL3mZu7xrR-0');
+  assert.deepEqual(GOOGLE_SITE_VERIFICATIONS, [
+    'sxv_V2LlD2SEswQlWM008OH3d9cbU2ENL3mZu7xrR-0',
+    'WZJSNdErCctQWihhGiJMx5ddZig1Tp2UMzMSV2eKveI',
+  ]);
 });
 
 test('resolveSiteUrl preserves an explicit site URL when configured', () => {

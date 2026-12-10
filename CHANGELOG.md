@@ -4,6 +4,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [1.4.4] - 2026-12-10
+
+### Añadido
+- Array `GOOGLE_SITE_VERIFICATIONS` en `src/lib/site.js` (preservando `GOOGLE_SITE_VERIFICATION`) y bucle en `src/components/BaseHead.astro` para emitir las dos etiquetas meta `<meta name="google-site-verification" ...>` de propietarios autorizados exclusivamente en la portada `/`.
+- Prueba unitaria en `tests/site.test.js` (`8/8` pruebas en verde) validando ambas claves públicas de verificación en Search Console.
+
+### Verificado
+- Redespliegue estático en **`https://nutrition-blog.adevdam.workers.dev`** (`2` activos subidos, `92` cacheados; Version ID `b47a6c2c-fa6b-47f8-af0d-004983f0512c`, `0.00 KiB` Worker JS).
+- Comprobación en vivo con `curl.exe` (`2` etiquetas `google-site-verification` presentes en `/` y `0` en `/login`).
+- Prueba en tiempo real sobre `/sitemap.xml` en Google Search Console confirmando `Obtención de página: Correcto`, `¿Se permite el rastreo?: Sí` y `¿Se permite la indexación?: Sí`, con reenvío del sitemap el `2026-12-10`.
+
+---
+
 ## [1.4.3] - 2026-12-07
 
 ### Añadido
