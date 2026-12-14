@@ -25,6 +25,7 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
    npm run lint
    ```
 5. **Publicar en producción (Cloudflare Workers Static Assets):**
+   Cada `git push` a `main` dispara automáticamente el build y despliegue en **Cloudflare Workers Builds** (`npm run build` + `npx cf deploy ./dist`, y previews por rama con `npx cf previews deploy ./dist`, usando las variables `PUBLIC_FIREBASE_*` del entorno de build). Para despliegues manuales desde local:
    ```bash
    npx cf auth login
    npm run deploy
@@ -45,7 +46,7 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 | **SEO y Datos Estructurados** | `<html lang="es">`, URLs canónicas, Open Graph (`es_ES`), Twitter Cards, Schema.org JSON-LD (`HealthAndBeautyBusiness` + `Person`), `sitemap.xml` dinámico y `robots.txt`. | [`src/components/BaseHead.astro`](src/components/BaseHead.astro) |
 | **Portal Clientes (Auth)** | Isla `AuthIsland.jsx` (`client:load`) con Firebase Auth aislada en `/login` (`noindex`), manteniendo `AuthPlaceholder.jsx` estático (0 KB JS) en `/contacto`. | [`src/components/AuthIsland.jsx`](src/components/AuthIsland.jsx), [`src/lib/firebase.js`](src/lib/firebase.js) |
 | **Pruebas Unitarias** | Validación de formularios, detección de placeholders y mapeo de errores Firebase en español ejecutados con el runner nativo `node --test`. | [`tests/auth.test.js`](tests/auth.test.js), [`src/lib/authHelpers.js`](src/lib/authHelpers.js) |
-| **Caché CDN y Despliegue** | Despliegue estático puro en **Cloudflare Workers Static Assets** (`cloudflare.config.ts` con `drop-trailing-slash` y `404-page`, `cf deploy ./dist`), reglas `public/_headers` (`/*` + `! Cache-Control`), `.node-version` (`22.23.4`) y `vercel.json` como alternativa portable. | [`cloudflare.config.ts`](cloudflare.config.ts), `public/_headers`, `vercel.json`, `.node-version` |
+| **Caché CDN y Despliegue** | Despliegue estático puro en **Cloudflare Workers Static Assets** (`cloudflare.config.ts` con `drop-trailing-slash` y `404-page`, `cf deploy ./dist`) y CI/CD automático con **Cloudflare Workers Builds** en `main` y previews, reglas `public/_headers` (`/*` + `! Cache-Control`), `.node-version` (`22.23.4`) y `vercel.json` como alternativa portable. | [`cloudflare.config.ts`](cloudflare.config.ts), `public/_headers`, `vercel.json`, `.node-version` |
 | **Control de Calidad (QA)** | Auditoría técnica y visual sobre las 21 rutas estáticas (escritorio `1280×800` y móvil `375×812`), corrección de proporciones del logo, navegación fluida y WCAG 2.1 AA. | [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md) |
 
 ---

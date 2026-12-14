@@ -212,6 +212,14 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   1. **Retención explícita del proceso GUI en Windows:** se lanzó el binario GUI en un proceso en segundo plano retenido mediante `Wait-Process`, manteniendo visible el navegador y persistente el espacio multi-pestaña durante toda la sesión colaborativa y cerrando únicamente las pestañas gestionadas al concluir.
   2. **Respeto estricto de barreras humanas y arquitectura intacta (`0 €/mes`):** se documentó el estado verificado en vivo sin alterar código de aplicación ni intentar sortear `reCAPTCHA` o `Turnstile`, preservando la pila **Cloudflare Workers Static Assets** (`0.00 KiB` Worker JS) + **Firebase Spark** (`0 €/mes`) y dejando delimitadas las acciones manuales de navegador para la siguiente sesión.
 
+### 4.19. Activación de Cloudflare Workers Builds (`0 €/mes`) y cuota de Search Console en `workers.dev` (`2026-12-14`)
+- **Problema:** Al completar el alta CI/CD y cerrar el seguimiento de Search Console aparecieron dos detalles técnicos clave:
+  1. **Comandos por defecto de Wrangler frente a `cloudflare.config.ts`:** el asistente de Cloudflare Workers Builds pre-rellena `npx wrangler deploy` y `npx wrangler preview`, comandos incompatibles con un proyecto configurado exclusivamente con `cloudflare.config.ts` (`cf@^1.0.0-rc.6`, sin `wrangler.toml`/`wrangler.jsonc`). Además, en pruebas de CLI se comprobó que `cf builds workers get` espera el identificador `script_tag` del Worker en lugar del nombre legible.
+  2. **Cuota diaria restringida de Search Console sobre `*.workers.dev`:** al reintentar `SOLICITAR INDEXACIÓN` tras 48 horas (`2026-12-12` y `2026-12-14`), Search Console devolvió `Cuota superada` sin mostrar `reCAPTCHA`, mientras que la *Prueba en tiempo real* confirmó `La URL está disponible para Google` (`La página se puede indexar`).
+- **Solución y decisión arquitectónica:**
+  1. **CI/CD nativo en Cloudflare Workers Builds (frente a GitHub Actions):** se eligió la integración nativa de Cloudflare (`Alvar0dev/nutrition-blog`, rama `main`, `3,000` min/mes gratuitos) para evitar mantener archivos `.github/workflows/*.yml` y secretos duplicados en GitHub. Se sustituyeron los comandos por defecto por `npm run build` + `npx cf deploy ./dist` (producción) y `npx cf previews deploy ./dist` (*Previews Base*), con `build_caching_enabled: true`, token dedicado y las `6` variables `PUBLIC_FIREBASE_*` cargadas en ambos entornos para mantener operativo `/login`.
+  2. **Cierre de Search Console con seguimiento pasivo:** con la propiedad verificada (`Propietario verificado`), `robots.txt` válido y pruebas en tiempo real en verde tanto en `/` como en `/sitemap.xml`, no procede forzar más solicitudes manuales sobre `workers.dev`; el sitemap queda en espera de rastreo periódico orgánico.
+
 ---
 
 ## 5. Métricas consolidadas del sistema (`v1.4.4` — Producción real en Cloudflare)
@@ -231,5 +239,6 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **95 archivos estáticos** en `./dist` (`0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado por meta en `/` | Indexable y verificado |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado (`robots.txt` válido y *Prueba en tiempo real* OK) | Rastreable y verificado |
+| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, `0 €/mes`) | Activo |
 
