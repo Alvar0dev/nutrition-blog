@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado, implementado y desplegado en producción (`v1.4.4`)
+- **Estado:** Aceptado e implementado (`v1.4.4` en producción; `v1.5.0` en rama `feat/client-portal-panel`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-10
+- **Última revisión:** 2026-12-15
 - **Responsable:** Álvaro Aguilar
 
 ---

@@ -125,7 +125,7 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
    *(Nota: Astro incrusta las variables `PUBLIC_*` durante el build estático. Si editas `.env` mientras `npm run dev` está abierto, reinicia el servidor; si usas `npm run preview` o deseas confirmar en estático que `dist/login/index.html` pasa a mostrar `Comprobando sesión...` sin el aviso pendiente, ejecuta antes `npm run build` y lee el HTML en UTF-8 para evitar falsos negativos de codificación con tildes en Windows PowerShell 5.1. Si en Windows aparece `listen EACCES: permission denied ::1:4321` por exclusión de puertos Hyper-V/WinNAT, arranca en otro puerto libre como `npm run dev -- --port 5173`; Firebase valida el hostname `localhost`, no el puerto).*
 4. Abre `http://localhost:4321/login` (o `http://localhost:5173/login`) en tu navegador:
    - El aviso de *"Configuración de Firebase pendiente (.env)"* habrá desaparecido.
-   - Puedes alternar entre **INICIAR SESIÓN**, **CREAR CUENTA** y **¿Olvidaste tu contraseña?**.
+   - Puedes alternar entre **Iniciar sesión**, **Crear cuenta** y **¿Has olvidado tu contraseña?**.
    - Prueba el acceso con el usuario creado en el **Paso 4.2** o con el botón **Continuar con Google**.
    - Verifica que se carga el panel privado de seguimiento (`TU OBJETIVO Y PERFIL`, `NUEVO CHECK-IN SEMANAL`, `HISTORIAL RECIENTE` y botón **CERRAR SESIÓN**).
 

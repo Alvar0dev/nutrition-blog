@@ -144,8 +144,12 @@ export default function AuthIsland() {
     try {
       const credential = await createUserWithEmailAndPassword(auth, validation.email, password);
       if (validation.name && credential.user) {
-        await updateProfile(credential.user, { displayName: validation.name }).catch(() => {});
-        setUser({ ...credential.user, displayName: validation.name });
+        try {
+          await updateProfile(credential.user, { displayName: validation.name });
+          setUser({ ...credential.user, displayName: validation.name });
+        } catch {
+          // Non-blocking profile displayName update
+        }
       }
       setPassword('');
       setConfirmPassword('');
@@ -223,6 +227,7 @@ export default function AuthIsland() {
       setEmail('');
       setPassword('');
       setConfirmPassword('');
+      setShowPassword(false);
       setMode('login');
       setInfoMessage('');
     } catch (error) {
