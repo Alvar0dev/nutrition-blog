@@ -32,7 +32,68 @@ const AUTH_ERROR_MESSAGES = {
     'Este dominio no está autorizado en la configuración de Firebase.',
   'auth/configuration-not-found':
     'La autenticación aún no está activada en la configuración de Firebase.',
+  'auth/email-already-in-use':
+    'Este correo electrónico ya está registrado. Inicia sesión o recupera tu contraseña.',
+  'auth/weak-password':
+    'La contraseña es demasiado débil. Usa al menos 6 caracteres.',
+  'auth/requires-recent-login':
+    'Por seguridad, inicia sesión de nuevo antes de realizar este cambio.',
+  'auth/invalid-action-code':
+    'El enlace de verificación no es válido o ya ha caducado.',
+  'auth/expired-action-code':
+    'El enlace de verificación ha caducado. Solicita uno nuevo.',
 };
+
+const MIN_NAME_LENGTH = 2;
+const MAX_NAME_LENGTH = 80;
+const MIN_PASSWORD_LENGTH = 6;
+
+function validateEmailField(email) {
+  const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+
+  if (!trimmedEmail) {
+    return {
+      valid: false,
+      email: '',
+      error: 'Por favor, introduce tu correo electrónico.',
+    };
+  }
+
+  if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    return {
+      valid: false,
+      email: '',
+      error: 'Introduce un correo electrónico válido.',
+    };
+  }
+
+  return {
+    valid: true,
+    email: trimmedEmail,
+    error: '',
+  };
+}
+
+function validatePasswordField(password) {
+  if (typeof password !== 'string' || password.trim().length === 0) {
+    return {
+      valid: false,
+      error: 'Por favor, introduce tu contraseña.',
+    };
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return {
+      valid: false,
+      error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
+    };
+  }
+
+  return {
+    valid: true,
+    error: '',
+  };
+}
 
 /**
  * Checks whether all required Firebase web config fields are present and non-placeholder.
@@ -62,38 +123,73 @@ export function isFirebaseConfigComplete(config) {
  * @returns {{ valid: boolean, error: string }}
  */
 export function validateLoginInput({ email = '', password = '' } = {}) {
-  const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+  const emailResult = validateEmailField(email);
+  if (!emailResult.valid) {
+    return { valid: false, error: emailResult.error };
+  }
 
-  if (!trimmedEmail) {
+  const passwordResult = validatePasswordField(password);
+  if (!passwordResult.valid) {
+    return { valid: false, error: passwordResult.error };
+  }
+
+  return {
+    valid: true,
+    error: '',
+  };
+}
+
+/**
+ * Validates and normalizes an email address for password-reset requests.
+ *
+ * @param {string} email
+ * @returns {{ valid: boolean, email: string, error: string }}
+ */
+export function validateResetEmail(email = '') {
+  return validateEmailField(email);
+}
+
+/**
+ * Validates new client account sign-up fields before calling Firebase Auth.
+ *
+ * @param {{ name?: string, email?: string, password?: string, confirmPassword?: string }} input
+ * @returns {{ valid: boolean, name?: string, email?: string, error: string }}
+ */
+export function validateSignUpInput({
+  name = '',
+  email = '',
+  password = '',
+  confirmPassword = '',
+} = {}) {
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  if (trimmedName.length < MIN_NAME_LENGTH || trimmedName.length > MAX_NAME_LENGTH) {
     return {
       valid: false,
-      error: 'Por favor, introduce tu correo electrónico.',
+      error: `Introduce tu nombre completo (entre ${MIN_NAME_LENGTH} y ${MAX_NAME_LENGTH} caracteres).`,
     };
   }
 
-  if (!EMAIL_PATTERN.test(trimmedEmail)) {
-    return {
-      valid: false,
-      error: 'Introduce un correo electrónico válido.',
-    };
+  const emailResult = validateEmailField(email);
+  if (!emailResult.valid) {
+    return { valid: false, error: emailResult.error };
   }
 
-  if (typeof password !== 'string' || password.trim().length === 0) {
-    return {
-      valid: false,
-      error: 'Por favor, introduce tu contraseña.',
-    };
+  const passwordResult = validatePasswordField(password);
+  if (!passwordResult.valid) {
+    return { valid: false, error: passwordResult.error };
   }
 
-  if (password.length < 6) {
+  if (password !== confirmPassword) {
     return {
       valid: false,
-      error: 'La contraseña debe tener al menos 6 caracteres.',
+      error: 'Las contraseñas no coinciden.',
     };
   }
 
   return {
     valid: true,
+    name: trimmedName,
+    email: emailResult.email,
     error: '',
   };
 }

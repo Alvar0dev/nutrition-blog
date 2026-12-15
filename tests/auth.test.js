@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   isFirebaseConfigComplete,
   validateLoginInput,
+  validateSignUpInput,
+  validateResetEmail,
   getAuthErrorMessage,
 } from '../src/lib/authHelpers.js';
 import { getFirebaseAuth, isFirebaseConfigured } from '../src/lib/firebase.js';
@@ -78,4 +80,76 @@ test('getFirebaseAuth enforces browser-only isolation during SSR/Node execution'
   assert.equal(typeof window, 'undefined');
   assert.equal(isFirebaseConfigured(), false);
   assert.equal(getFirebaseAuth(), null);
+});
+
+test('validateResetEmail validates and trims email input in Spanish', () => {
+  const empty = validateResetEmail('   ');
+  assert.equal(empty.valid, false);
+  assert.match(empty.error, /correo/i);
+
+  const invalid = validateResetEmail('sin-arroba');
+  assert.equal(invalid.valid, false);
+  assert.match(invalid.error, /válido/i);
+
+  const ok = validateResetEmail('  cliente@ejemplo.com  ');
+  assert.deepEqual(ok, { valid: true, email: 'cliente@ejemplo.com', error: '' });
+});
+
+test('validateSignUpInput validates name, email, password, and confirmation in Spanish', () => {
+  const badName = validateSignUpInput({
+    name: ' A ',
+    email: 'cliente@ejemplo.com',
+    password: 'password123',
+    confirmPassword: 'password123',
+  });
+  assert.equal(badName.valid, false);
+  assert.match(badName.error, /nombre/i);
+
+  const badEmail = validateSignUpInput({
+    name: 'Laura Gómez',
+    email: 'bad',
+    password: 'password123',
+    confirmPassword: 'password123',
+  });
+  assert.equal(badEmail.valid, false);
+  assert.match(badEmail.error, /válido/i);
+
+  const shortPass = validateSignUpInput({
+    name: 'Laura Gómez',
+    email: 'cliente@ejemplo.com',
+    password: '123',
+    confirmPassword: '123',
+  });
+  assert.equal(shortPass.valid, false);
+  assert.match(shortPass.error, /6 caracteres/i);
+
+  const mismatch = validateSignUpInput({
+    name: 'Laura Gómez',
+    email: 'cliente@ejemplo.com',
+    password: 'password123',
+    confirmPassword: 'password456',
+  });
+  assert.equal(mismatch.valid, false);
+  assert.match(mismatch.error, /coinciden/i);
+
+  const valid = validateSignUpInput({
+    name: '  Laura Gómez  ',
+    email: '  laura@ejemplo.com  ',
+    password: 'password123',
+    confirmPassword: 'password123',
+  });
+  assert.deepEqual(valid, {
+    valid: true,
+    name: 'Laura Gómez',
+    email: 'laura@ejemplo.com',
+    error: '',
+  });
+});
+
+test('getAuthErrorMessage maps sign-up and password-reset error codes in Spanish', () => {
+  assert.match(getAuthErrorMessage({ code: 'auth/email-already-in-use' }), /ya está registrado/i);
+  assert.match(getAuthErrorMessage({ code: 'auth/weak-password' }), /débil|6 caracteres/i);
+  assert.match(getAuthErrorMessage({ code: 'auth/requires-recent-login' }), /inicia sesión de nuevo/i);
+  assert.match(getAuthErrorMessage({ code: 'auth/invalid-action-code' }), /enlace.*no es válido|caducado/i);
+  assert.match(getAuthErrorMessage({ code: 'auth/expired-action-code' }), /caducado/i);
 });
