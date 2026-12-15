@@ -14,6 +14,19 @@ const firebaseConfig = {
 };
 
 let cachedAuth = null;
+let cachedDb = null;
+
+function getOrInitializeApp() {
+  if (typeof window === 'undefined' || !isFirebaseConfigured()) {
+    return null;
+  }
+
+  try {
+    return getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Returns whether the required Firebase environment variables are configured.
@@ -31,22 +44,43 @@ export function isFirebaseConfigured() {
  * @returns {import('firebase/auth').Auth | null}
  */
 export function getFirebaseAuth() {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  if (!isFirebaseConfigured()) {
-    return null;
-  }
-
   if (cachedAuth) {
     return cachedAuth;
   }
 
+  const app = getOrInitializeApp();
+  if (!app) {
+    return null;
+  }
+
   try {
-    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     cachedAuth = getAuth(app);
     return cachedAuth;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lazily imports and initializes Firestore in the browser only so public routes
+ * and SSR builds stay completely free of Firestore client runtime overhead.
+ *
+ * @returns {Promise<import('firebase/firestore').Firestore | null>}
+ */
+export async function getFirebaseDb() {
+  if (cachedDb) {
+    return cachedDb;
+  }
+
+  const app = getOrInitializeApp();
+  if (!app) {
+    return null;
+  }
+
+  try {
+    const { getFirestore } = await import('firebase/firestore');
+    cachedDb = getFirestore(app);
+    return cachedDb;
   } catch {
     return null;
   }

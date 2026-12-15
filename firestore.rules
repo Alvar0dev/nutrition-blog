@@ -1,0 +1,79 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validOptionalNumber(val, minVal, maxVal) {
+      return val == null || ((val is int || val is float) && val >= minVal && val <= maxVal);
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasOnly([
+          'goal',
+          'targetWeightKg',
+          'heightCm',
+          'notes',
+          'updatedAt'
+        ]) &&
+        data.goal is string &&
+        data.goal in [
+          'perdida-grasa',
+          'ganancia-muscular',
+          'recomposicion',
+          'salud-habitos',
+          'rendimiento'
+        ] &&
+        validOptionalNumber(data.targetWeightKg, 30, 300) &&
+        validOptionalNumber(data.heightCm, 100, 250) &&
+        data.notes is string &&
+        data.notes.size() <= 500 &&
+        (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidCheckIn(data) {
+      return data.keys().hasOnly([
+          'date',
+          'weightKg',
+          'adherence',
+          'energy',
+          'notes',
+          'createdAt',
+          'createdAtMs'
+        ]) &&
+        data.date is string &&
+        data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        (data.weightKg is int || data.weightKg is float) &&
+        data.weightKg >= 30 &&
+        data.weightKg <= 300 &&
+        data.adherence is int &&
+        data.adherence >= 1 &&
+        data.adherence <= 10 &&
+        data.energy is int &&
+        data.energy >= 1 &&
+        data.energy <= 5 &&
+        data.notes is string &&
+        data.notes.size() <= 400 &&
+        (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs > 0)) &&
+        (!('createdAt' in data) || data.createdAt == request.time);
+    }
+
+    match /clients/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      match /checkins/{checkinId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidCheckIn(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
