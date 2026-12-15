@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -19,6 +19,8 @@ import {
   validateResetEmail,
   validateSignUpInput,
 } from '../lib/authHelpers.js';
+
+const ClientPortal = lazy(() => import('./ClientPortal.jsx'));
 
 const UNAVAILABLE_AUTH_MESSAGE =
   'El acceso no está disponible todavía porque faltan las credenciales de Firebase en la configuración del entorno.';
@@ -235,7 +237,7 @@ export default function AuthIsland() {
       <div
         role="status"
         aria-live="polite"
-        className="py-8 text-center font-body text-sm text-silver"
+        className="max-w-md mx-auto py-8 text-center font-body text-sm text-silver"
       >
         Comprobando sesión...
       </div>
@@ -251,41 +253,43 @@ export default function AuthIsland() {
     const initial = displayLabel.charAt(0).toUpperCase();
 
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="bg-accent/5 border border-silver/30 rounded-xl p-6 text-center space-y-5 font-body"
-      >
-        <div className="flex flex-col items-center space-y-3">
-          {safePhotoUrl ? (
-            <img
-              src={safePhotoUrl}
-              alt={`Foto de perfil de ${displayLabel}`}
-              referrerPolicy="no-referrer"
-              className="w-16 h-16 rounded-full border-2 border-silver object-cover"
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="w-16 h-16 rounded-full bg-primary text-accent font-display text-2xl flex items-center justify-center border-2 border-silver"
-            >
-              {initial}
-            </div>
-          )}
-
-          <div>
-            <h2 className="font-display text-2xl text-silver">SESIÓN ACTIVA</h2>
-            {user.displayName && (
-              <p className="text-base font-semibold text-accent mt-1">{user.displayName}</p>
+      <div className="space-y-6 font-body">
+        <div className="bg-accent/5 border border-silver/30 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
+          <div className="flex items-center gap-4 min-w-0">
+            {safePhotoUrl ? (
+              <img
+                src={safePhotoUrl}
+                alt={`Foto de perfil de ${displayLabel}`}
+                referrerPolicy="no-referrer"
+                className="w-14 h-14 rounded-full border-2 border-silver object-cover shrink-0"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="w-14 h-14 rounded-full bg-primary text-accent font-display text-xl flex items-center justify-center border-2 border-silver shrink-0"
+              >
+                {initial}
+              </div>
             )}
-            {user.email && <p className="text-sm text-gray-300">{user.email}</p>}
-          </div>
-        </div>
 
-        <p className="text-sm text-gray-300">
-          Has iniciado sesión correctamente. Tu panel privado de seguimiento nutricional estará
-          disponible aquí próximamente.
-        </p>
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-wider text-silver">Sesión activa</p>
+              <h2 className="font-display text-xl sm:text-2xl text-accent truncate">
+                {user.displayName || 'TU PANEL PRIVADO'}
+              </h2>
+              {user.email && <p className="text-xs sm:text-sm text-gray-300 truncate">{user.email}</p>}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={isSubmitting}
+            className="sm:w-auto w-full bg-primary text-accent py-2.5 px-5 rounded-lg font-display text-sm hover:bg-opacity-90 transition-colors disabled:opacity-50 shrink-0"
+          >
+            {isSubmitting ? 'CERRANDO SESIÓN...' : 'CERRAR SESIÓN'}
+          </button>
+        </div>
 
         {errorMessage && (
           <p
@@ -296,20 +300,21 @@ export default function AuthIsland() {
           </p>
         )}
 
-        <button
-          type="button"
-          onClick={handleSignOut}
-          disabled={isSubmitting}
-          className="w-full bg-primary text-accent py-3 rounded-lg font-display hover:bg-opacity-90 transition-colors disabled:opacity-50"
+        <Suspense
+          fallback={
+            <div role="status" className="py-8 text-center font-body text-sm text-silver">
+              Cargando tu panel de seguimiento nutricional...
+            </div>
+          }
         >
-          {isSubmitting ? 'CERRANDO SESIÓN...' : 'CERRAR SESIÓN'}
-        </button>
+          <ClientPortal user={user} />
+        </Suspense>
       </div>
     );
   }
 
   return (
-    <div data-auth-island className="text-left space-y-5">
+    <div data-auth-island className="max-w-md mx-auto text-left space-y-5">
       {!configured && (
         <p
           role="status"
