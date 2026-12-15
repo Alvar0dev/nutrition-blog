@@ -1,8 +1,8 @@
-# Tutorial de Configuración de Firebase Authentication (Plan Gratuito Spark)
+# Tutorial de Configuración de Firebase Auth y Cloud Firestore (Plan Gratuito Spark)
 
-Guía paso a paso para crear una cuenta gratuita en **Firebase** (sin tarjeta de crédito), habilitar el acceso por **Correo/Contraseña** y **Google**, y conectar las credenciales con el portal de clientes (`/login`) de **Nutricional Coach**.
+Guía paso a paso para crear una cuenta gratuita en **Firebase** (sin tarjeta de crédito), habilitar **Authentication** (Correo/Contraseña y Google), activar **Cloud Firestore** para el seguimiento del cliente y publicar las reglas de seguridad de `/login` en **Nutricional Coach**.
 
-> **Resumen de coste y alcance:** El plan gratuito **Spark** cubre hasta **50.000 usuarios activos mensuales (MAU)** para autenticación con correo/contraseña y Google sin requerir método de pago. Este proyecto solo utiliza el módulo de autenticación del navegador; no es necesario activar Firebase Hosting ni bases de datos de pago.
+> **Resumen de coste y alcance:** El plan gratuito **Spark** cubre hasta **50.000 usuarios activos mensuales (MAU)** en Authentication y **1 GiB de almacenamiento, 50.000 lecturas/día y 20.000 escrituras/día** en Cloud Firestore sin requerir método de pago ni tarjeta de crédito. Este portal utiliza exclusivamente autenticación y base de datos bajo demanda en el navegador tras iniciar sesión (`0 KB` en rutas públicas).
 
 ---
 
@@ -13,6 +13,7 @@ Guía paso a paso para crear una cuenta gratuita en **Firebase** (sin tarjeta de
 3. Activar los proveedores **Correo electrónico / Contraseña** y **Google** en **Authentication**.
 4. Crear un usuario de prueba y revisar los **Dominios autorizados** (`localhost` y futuro dominio en producción).
 5. Copiar `.env.example` a `.env`, rellenar las 6 variables `PUBLIC_FIREBASE_*` y probar `/login`.
+6. Activar **Cloud Firestore** en plan Spark y publicar [`firestore.rules`](../firestore.rules) para aislar la ficha `clients/{uid}` por usuario.
 
 ---
 
@@ -47,7 +48,7 @@ const firebaseConfig = {
 ```
 
 6. Guarda estos 6 valores (los necesitarás en el **Paso 5**) y pulsa **Ir a la consola**.
-   *(Nota: un `appId` aislado no basta para inicializar el cliente porque `isFirebaseConfigComplete()` exige las claves completas del bloque `firebaseConfig`. Además, si dejaste Google Analytics activado al crear el proyecto, Firebase incluirá un séptimo campo opcional `measurementId`; **se omite deliberadamente** en `.env` porque este portal solo utiliza `firebase/auth`, evitando cargar telemetría adicional o afectar el rendimiento).*
+   *(Nota: un `appId` aislado no basta para inicializar el cliente porque `isFirebaseConfigComplete()` exige las claves completas del bloque `firebaseConfig`. Además, si dejaste Google Analytics activado al crear el proyecto, Firebase incluirá un séptimo campo opcional `measurementId`; **se omite deliberadamente** en `.env` porque este portal solo utiliza `firebase/auth` y `firebase/firestore`, evitando cargar telemetría adicional o afectar el rendimiento).*
 
 *(Si en cualquier momento necesitas volver a ver estas claves, entra en **Configuración del proyecto** mediante el icono de engranaje en el menú izquierdo → pestaña **General** → sección **Tus apps**).*
 
@@ -122,14 +123,33 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
    npm run dev
    ```
    *(Nota: Astro incrusta las variables `PUBLIC_*` durante el build estático. Si editas `.env` mientras `npm run dev` está abierto, reinicia el servidor; si usas `npm run preview` o deseas confirmar en estático que `dist/login/index.html` pasa a mostrar `Comprobando sesión...` sin el aviso pendiente, ejecuta antes `npm run build` y lee el HTML en UTF-8 para evitar falsos negativos de codificación con tildes en Windows PowerShell 5.1. Si en Windows aparece `listen EACCES: permission denied ::1:4321` por exclusión de puertos Hyper-V/WinNAT, arranca en otro puerto libre como `npm run dev -- --port 5173`; Firebase valida el hostname `localhost`, no el puerto).*
-4. Abre `http://localhost:4321/login` en tu navegador:
+4. Abre `http://localhost:4321/login` (o `http://localhost:5173/login`) en tu navegador:
    - El aviso de *"Configuración de Firebase pendiente (.env)"* habrá desaparecido.
-   - Prueba el acceso con el usuario creado en el **Paso 4.2** y con el botón **Continuar con Google**.
-   - Verifica que aparece la tarjeta **SESIÓN ACTIVA** y que el botón **CERRAR SESIÓN** cierra la sesión correctamente.
+   - Puedes alternar entre **INICIAR SESIÓN**, **CREAR CUENTA** y **¿Olvidaste tu contraseña?**.
+   - Prueba el acceso con el usuario creado en el **Paso 4.2** o con el botón **Continuar con Google**.
+   - Verifica que se carga el panel privado de seguimiento (`TU OBJETIVO Y PERFIL`, `NUEVO CHECK-IN SEMANAL`, `HISTORIAL RECIENTE` y botón **CERRAR SESIÓN**).
 
 ---
 
-## Paso 6: Configuración al desplegar en producción (Cloudflare Workers Static Assets / Pages / Vercel)
+## Paso 6: Activar Cloud Firestore (Plan Spark) y publicar `firestore.rules`
+
+Para que los clientes guarden y consulten su perfil nutricional (`clients/{uid}`) y check-ins semanales (`clients/{uid}/checkins/{id}`) en la nube manteniendo un coste de **`0 €/mes`**:
+
+1. En el menú lateral izquierdo de Firebase Console, abre **Compilación** → **Firestore Database**.
+2. Pulsa **Crear base de datos** (*Create database*).
+3. Selecciona la edición **Standard** (incluida en el plan gratuito **Spark**) y elige una ubicación cercana en Europa (por ejemplo **`eur3 (europe-west)`** o **`europe-southwest1 (Madrid)`**). **No** requiere tarjeta de crédito ni actualización a Blaze.
+4. En el paso de reglas iniciales selecciona **Iniciar en modo de producción** (*Start in production mode*, deniega todo por defecto) y pulsa **Crear**.
+5. Una vez creada la base de datos, entra en la pestaña **Reglas** (*Rules*).
+6. Sustituye todo el contenido del editor por el archivo [`firestore.rules`](../firestore.rules) de este repositorio (o despliégalo con Firebase CLI: `firebase deploy --only firestore:rules`), verificando que las reglas exigen:
+   - Autenticación obligatoria y coincidencia estricta de propietario (`request.auth != null && request.auth.uid == userId`).
+   - Validación de tipos, longitudes máximas y rangos (`targetWeightKg` y `weightKg` entre `30` y `300`, `heightCm` entre `100` y `250`, `adherence` entero `1..10`, `energy` entero `1..5`, fechas `AAAA-MM-DD`).
+   - Denegación explícita para cualquier otra colección (`match /{document=**}`).
+7. Pulsa **Publicar**. Desde ese momento, el panel `/login` sincroniza perfiles y check-ins al instante en Firestore sin necesidad de recompilar el sitio estático.
+   *(Nota de degradación elegante: si Firestore aún no está inicializado en consola o el usuario pierde conexión temporalmente, `ClientPortal.jsx` conserva los datos escritos en pantalla, muestra un aviso contextual en español y permite enviar el check-in completo por WhatsApp con un solo clic).*
+
+---
+
+## Paso 7: Configuración al desplegar en producción (Cloudflare Workers Static Assets / Pages / Vercel)
 
 - **Despliegue directo desde CLI (`npm run deploy` → Cloudflare Workers Static Assets):** `npm run build` lee las 6 variables `PUBLIC_FIREBASE_*` del archivo `.env` local y Vite las incrusta estáticamente en el bundle aislado de `/login` antes de que `cf deploy ./dist` suba los activos. Basta con añadir el subdominio `*.workers.dev` (y el dominio propio cuando se enlace) en **Authentication → Settings → Authorized domains** (efectivo al instante, sin redesplegar).
 - **Despliegue automático por Git (Cloudflare Workers Builds / Pages / Vercel):**
@@ -149,6 +169,7 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
 | `Este método de acceso no está habilitado` (`auth/operation-not-allowed`) | Falta activar el proveedor Email/Password o Google en Firebase Console | Completa el **Paso 3** en *Authentication → Sign-in method*. |
 | `Este dominio no está autorizado` (`auth/unauthorized-domain`) | Estás probando desde una URL pública (como `*.workers.dev`, `*.pages.dev` o dominio propio) que no figura en la lista blanca | Añade el hostname exacto sin protocolo ni barra final en **Paso 4.1** (*Authorized domains*); se aplica al instante tras recargar `/login` sin necesidad de redesplegar. |
 | El navegador bloquea la ventana de Google (`auth/popup-blocked`) | Bloqueador de ventanas emergentes activo | Permite los popups para ese dominio en el navegador e inténtalo de nuevo. |
+| `No tienes permisos en Firestore...` (`permission-denied`) o Firestore no inicializado (`failed-precondition`) | Cloud Firestore no se ha creado en Firebase Console o sigue en modo denegado sin publicar [`firestore.rules`](../firestore.rules) | Completa el **Paso 6** publicando `firestore.rules` (o utiliza temporalmente **ENVIAR POR WHATSAPP** sin perder los datos escritos). |
 
 ---
 
@@ -157,6 +178,7 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
 - [ ] Proyecto creado en Firebase Console bajo el **Plan Spark** (gratuito).
 - [ ] App Web (`</>`) registrada y 6 valores copiados.
 - [ ] Proveedores **Correo electrónico / Contraseña** y **Google** habilitados en *Sign-in method*.
+- [ ] **Cloud Firestore** creado en Spark y reglas [`firestore.rules`](../firestore.rules) publicadas.
 - [ ] Archivo `.env` creado en local a partir de `.env.example` (sin modificar `.gitignore`).
-- [ ] Acceso y cierre de sesión verificados en `http://localhost:4321/login`.
+- [ ] Registro, recuperación de contraseña, check-ins y cierre de sesión verificados en `/login`.
 - [ ] Variables `PUBLIC_FIREBASE_*` y dominio autorizados contemplados para el despliegue en producción.

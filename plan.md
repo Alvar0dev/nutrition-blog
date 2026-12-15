@@ -1,10 +1,10 @@
-# Plan de Continuación — Nutricional Coach (`v1.4.4`)
+# Plan de Continuación — Nutricional Coach (`v1.5.0`)
 
-Guía operativa autocontenida del estado actual del proyecto. Por decisión de producto se mantiene la operación completa a **coste `0 €/mes`** sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`, con peticiones a activos estáticos gratis e ilimitadas) y **Firebase Spark** (`0 €/mes`), con **Google Search Console** multi-cuenta listo en portada (`v1.4.4`), SEO canónico alineado 1:1 (`v1.4.2`), contraste WCAG 2.1 AA al `100/100` (`v1.4.1`) y las cuatro categorías de **Lighthouse en 100/100**.
+Guía operativa autocontenida del estado actual del proyecto. Por decisión de producto se mantiene la operación completa a **coste `0 €/mes`** sobre **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`, con peticiones a activos estáticos gratis e ilimitadas) y **Firebase Spark** (`0 €/mes`), con **Google Search Console** multi-cuenta listo en portada (`v1.4.4`), portal privado de seguimiento con **Cloud Firestore Spark** (`v1.5.0` en rama `feat/client-portal-panel`), SEO canónico alineado 1:1 (`v1.4.2`), contraste WCAG 2.1 AA al `100/100` (`v1.4.1`) y las cuatro categorías de **Lighthouse en 100/100**.
 
 ---
 
-## Estado actual verificado (`v1.4.4`)
+## Estado actual verificado (`v1.5.0`)
 
 | Módulo | Versión / Estado | Evidencia principal |
 |---|---|---|
@@ -18,6 +18,7 @@ Guía operativa autocontenida del estado actual del proyecto. Por decisión de p
 | Alineación SEO canónica a coste `0 €/mes` (`workers.dev`) | **Completado (`v1.4.2`)** | `src/lib/site.js` (`DEFAULT_SITE_URL` + `resolveCanonicalUrl`), `tests/site.test.js` (`3/3`), `astro.config.mjs`, `public/robots.txt`, `Layout.astro`, `BaseHead.astro`, `sitemap.xml.js`, `blog/[slug].astro`; paridad 1:1 sin barra final ni redirecciones `307` |
 | Alta en Google Search Console (**TODO 1B**) | **Verificado y comprobado en vivo (`v1.4.4`); pendiente solo rastreo orgánico** | `GOOGLE_SITE_VERIFICATIONS` en `src/lib/site.js` (`tests/site.test.js` `4/4`, total `8/8`) y `2` `<meta name="google-site-verification">` solo en `/`; comprobado el `2026-12-14` (`Propietario verificado`, `robots.txt` `Válidas`, *Prueba en tiempo real* en verde: `La URL está disponible para Google` en `/` y `Obtención de página: Correcto` en `/sitemap.xml`), mientras `SOLICITAR INDEXACIÓN` devuelve `Cuota superada` sobre `workers.dev` |
 | CI/CD automático en Cloudflare Workers Builds (**TODO 1A**) | **Completado (`2026-12-14`)** | Repositorio `Alvar0dev/nutrition-blog` (`main`) conectado en Workers Builds (`auto_build_enabled: true`, `previews_enabled: true`, `build_caching_enabled: true`), `npm run build`, `npx cf deploy ./dist` (previews `npx cf previews deploy ./dist`), token de build activo y las `6` variables `PUBLIC_FIREBASE_*` cargadas en producción y *Previews Base* |
+| Panel privado de seguimiento del cliente (`/login` + Firestore Spark) | **Implementado en `feat/client-portal-panel` (`v1.5.0`)** | Registro y recuperación de contraseña (`authHelpers.js`, `AuthIsland.jsx`), capa Firestore diferida por UID (`firebase.js`, `clientPortalService.js`, `clientPortalHelpers.js`, `firestore.rules`), UI diferida con fallback WhatsApp (`ClientPortal.jsx`), `19/19` pruebas (`tests/clientPortal.test.js`), pendiente activar Firestore Database + publicar `firestore.rules` en Firebase Console y fusionar/desplegar `main` |
 
 ---
 
@@ -44,8 +45,9 @@ Guía operativa autocontenida del estado actual del proyecto. Por decisión de p
 
 ## Acciones pendientes (capa gratuita y opcionales futuros)
 
-1. **Seguimiento pasivo de Google Search Console (indexación orgánica):** comprobar periódicamente en **Google Search Console → Sitemaps** la transición de `/sitemap.xml` de `No se ha podido obtener` a `Correcto` (`19` páginas descubiertas) y, si se accede desde la segunda cuenta Google, pulsar **`VERIFICAR`** (*Etiqueta HTML*; ambas claves ya están desplegadas en `/`).
-2. **TODO 2 — Mejoras opcionales futuras:**
+1. **Activar Cloud Firestore Spark y publicar reglas para el Portal Privado (`/login`):** completar el **Paso 6** de [`docs/FIREBASE_TUTORIAL.md`](docs/FIREBASE_TUTORIAL.md) en Firebase Console (crear base de datos Firestore Standard Spark en región europea y publicar [`firestore.rules`](firestore.rules)) y fusionar/subir `feat/client-portal-panel` a `main` para disparar el despliegue automático en Cloudflare Workers Builds.
+2. **Seguimiento pasivo de Google Search Console (indexación orgánica):** comprobar periódicamente en **Google Search Console → Sitemaps** la transición de `/sitemap.xml` de `No se ha podido obtener` a `Correcto` (`19` páginas descubiertas) y, si se accede desde la segunda cuenta Google, pulsar **`VERIFICAR`** (*Etiqueta HTML*; ambas claves ya están desplegadas en `/`).
+3. **TODO 2 — Mejoras opcionales futuras:**
    - **Dominio propio (si se decide adquirir más adelante):** `nutricionalcoach.com` no está registrado actualmente (`cf intel whois get` → `found: false`) y el registro `.com` es de pago anual; si algún día se adquiere un dominio propio, bastará con crear la zona DNS gratuita en Cloudflare, añadirlo en *Custom Domains* + `cloudflare.config.ts` (`domains`), actualizar `DEFAULT_SITE_URL` en `src/lib/site.js` + `public/robots.txt` y registrarlo en *Authorized domains* de Firebase Console.
    - **Redes sociales adicionales:** si más adelante se publican perfiles oficiales de Instagram o LinkedIn, añadirlos en `src/components/Footer.astro` y en `sameAs` de `src/components/BaseHead.astro`, validando el JSON-LD en `https://validator.schema.org/`.
 

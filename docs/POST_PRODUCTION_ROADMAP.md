@@ -1,10 +1,10 @@
 # Hoja de Ruta de Optimizaciones y Mejoras de Postproducción
 
-Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.4.4`), incluyendo el despliegue verificado en producción global a **coste 0 €/mes** sobre **Cloudflare Workers Static Assets**, el alta en **Google Search Console** y **100/100** en todas las métricas Lighthouse.
+Documento de diagnóstico técnico, decisiones de producto y registro de mejoras implementadas en la fase de postproducción y evolución sobre **Astro 7** (`v1.5.0`), incluyendo el despliegue verificado en producción global a **coste 0 €/mes** sobre **Cloudflare Workers Static Assets**, el alta en **Google Search Console**, el panel privado `/login` con **Cloud Firestore Spark** y **100/100** en todas las métricas Lighthouse.
 
 ---
 
-## 1. Resumen de Estado (`v1.4.4`)
+## 1. Resumen de Estado (`v1.5.0`)
 
 | Prioridad | Área | Hallazgo original | Estado | Solución aplicada |
 |---|---|---|---|---|
@@ -24,6 +24,7 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 | **Media (P2)** | **SEO Canónico a Coste 0 €** | `astro.config.mjs`, `robots.txt` y respaldos apuntaban a `nutricionalcoach.com` (sin registro) y `canonical` incluía barra final (`/blog/`) frente a `drop-trailing-slash`. | **Completado (`v1.4.2`)** | Centralizado `src/lib/site.js` (`DEFAULT_SITE_URL` + `resolveCanonicalUrl`, cubierto en `tests/site.test.js`) alineando canonical, Open Graph, JSON-LD, `sitemap.xml` y `robots.txt` con `https://nutrition-blog.adevdam.workers.dev` sin barra final ni `307`. |
 | **Media (P2)** | **Alta en Google Search Console** | Propiedad sin verificar en Search Console y sitemap sin enviar tras fijar `workers.dev`. | **Verificado y comprobado en vivo (`v1.4.4`); pendiente solo rastreo orgánico** | `GOOGLE_SITE_VERIFICATIONS` (`v1.4.4`) + `BaseHead.astro` solo en `/` (`8/8` tests); confirmado el `2026-12-14` como `Propietario verificado`, `robots.txt` `Válidas` y *Prueba en tiempo real* OK en `/` (`La URL está disponible para Google`) y `/sitemap.xml`, con `SOLICITAR INDEXACIÓN` limitado por cuota diaria en `workers.dev`. |
 | **Media (P2)** | **CI/CD Automático (Workers Builds)** | Los despliegues dependían de ejecución manual (`npm run deploy`). | **Completado y verificado en vivo (`2026-12-14`)** | Conectado `Alvar0dev/nutrition-blog` (`main` + *Previews Base*) en Cloudflare Workers Builds (`npm run build`, `npx cf deploy ./dist`, `npx cf previews deploy ./dist`, caché de build y `6` variables `PUBLIC_FIREBASE_*`, `0 €/mes`); primer despliegue automático (`c326106`) en `success` con `/login` verificado en vivo. |
+| **Alta (P1)** | **Portal Privado de Seguimiento (`/login` + Firestore Spark)** | Tras iniciar sesión, `/login` mostraba un aviso `"disponible aquí próximamente"` sin registro de cuenta, recuperación de contraseña ni historial real. | **Implementado en `feat/client-portal-panel` (`v1.5.0`)** | Ampliado `AuthIsland.jsx` + `authHelpers.js` (registro y restablecimiento), añadida capa Firestore bajo demanda (`getFirebaseDb()`, `clientPortalService.js`, `clientPortalHelpers.js`), `firestore.rules` por UID y `ClientPortal.jsx` cargado con `React.lazy` + fallback WhatsApp (`19/19` tests); pendiente activar Firestore/reglas en Firebase Console y desplegar. |
 | **Baja (P3)** | **Higiene de Dependencias** | Paquetes y activos huérfanos del boilerplate anterior (`@heroicons/react`, `react.svg`, etc.). | **Completado** | Limpieza de `package.json`, `eslint.config.js`, `tailwind.config.js` y eliminación de activos fantasma en `src/assets/`. |
 
 ---
@@ -95,11 +96,19 @@ Documento de diagnóstico técnico, decisiones de producto y registro de mejoras
 - **Por qué:** Mantener despliegues manuales (`npm run deploy`) exponía a desincronizar `main` y producción ante cambios futuros. Frente a mantener un flujo `.github/workflows/*.yml` y replicar secretos en GitHub, **Cloudflare Workers Builds** ofrece `3,000` minutos/mes gratuitos dentro de la misma cuenta titular de `workers.dev`, previews automáticas por rama y caché de dependencias/compilación.
 - **Cómo se resolvió:** Se vinculó `Alvar0dev/nutrition-blog` (`main` y *Previews Base*) sustituyendo los comandos predeterminados de Wrangler por `npm run build` + `npx cf deploy ./dist` (producción) y `npx cf previews deploy ./dist` (previews), usando `.node-version` (`22.23.4`) y cargando las `6` variables `PUBLIC_FIREBASE_*` en ambos entornos para mantener funcional `/login`. El primer `push` automático (`c326106`) completó con éxito (`Version ID: 6003ef31-caf6-48b5-9d93-cb76e712ec1f`) y se verificó en vivo la hidratación de `AuthIsland` en `/login`.
 
+### 2.14. Portal Privado del Cliente con Cloud Firestore Spark Diferido y Fallback a WhatsApp (`v1.5.0`)
+- **Por qué:** Evolucionar `/login` de una pantalla placeholder de sesión a una herramienta real de seguimiento nutricional (registro, recuperación de contraseña, perfil de objetivos, peso/adherencia/energía semanales e historial) sin incurrir en costes fijos mensuales ni cargar los `~570 KB` del SDK de Cloud Firestore en las 20 rutas públicas ni siquiera al abrir `/login` sin sesión.
+- **Cómo se resolvió:**
+  1. **Carga diferida en dos niveles:** `AuthIsland.jsx` importa `ClientPortal.jsx` con `React.lazy` + `Suspense`, y `getFirebaseDb()` (`src/lib/firebase.js`) ejecuta `await import('firebase/firestore')` únicamente en el navegador cuando existe una sesión autenticada. De este modo, las rutas públicas conservan `0 KB` de Firebase y `dist/login/index.html` no incluye `modulepreload` de `ClientPortal` ni del chunk de Firestore.
+  2. **Seguridad y validación en cliente + servidor:** La lógica pura reside en `src/lib/clientPortalHelpers.js` (`validateProfileInput`, `validateCheckInInput`, `computeProgressMetrics` —IMC y delta vs objetivo—, `19/19` tests en `node --test`), mientras `firestore.rules` refuerza en servidor que solo `request.auth.uid == userId` pueda leer o escribir bajo `clients/{userId}` y `checkins/{checkinId}` dentro de los rangos válidos.
+  3. **Continuidad operativa sin fricción:** Si Firestore aún no se ha activado en Firebase Console o falla la red, el panel conserva intactos los datos introducidos, muestra un aviso contextual en español y habilita **ENVIAR POR WHATSAPP** (`buildCheckInWhatsAppUrl`) para no bloquear el seguimiento real con el coach.
+
 ---
 
-## 3. Cierre de Fase 2 y Seguimiento Operativo (`v1.4.4`)
+## 3. Cierre y Seguimiento Operativo (`v1.5.0`)
 
-Con el despliegue en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), el **CI/CD automático en Workers Builds** ya conectado a `main` y previews, el SEO canónico a coste `0 €/mes`, el portal `/login` verificado en vivo y las auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), el roadmap técnico queda cerrado; únicamente restan puntos de seguimiento pasivo y ampliaciones opcionales futuras (detalle en [`plan.md`](../plan.md)):
+Con el despliegue base en **Cloudflare Workers Static Assets** (`https://nutrition-blog.adevdam.workers.dev`), el **CI/CD automático en Workers Builds**, el SEO canónico a coste `0 €/mes`, el código del nuevo portal privado `/login` (`v1.5.0`) listo y las auditorías **Lighthouse** a **100/100/100/100** (`TBT 0 ms`), únicamente restan:
 
-1. **Seguimiento pasivo en Google Search Console:** confirmar en *Sitemaps* cuando Googlebot complete el primer rastreo de `/sitemap.xml` (`19` páginas descubiertas) y pulsar `VERIFICAR` si se accede desde la segunda cuenta Google.
-2. **Opcionales futuros (`TODO 2`):** registrar/enlazar un dominio propio (`nutricionalcoach.com`) si en el futuro se decide invertir en dominio anual, añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen o incorporar nuevos artículos/mejoras de contenido.
+1. **Activar Cloud Firestore Spark y publicar `firestore.rules`:** seguir el Paso 6 de [`FIREBASE_TUTORIAL.md`](FIREBASE_TUTORIAL.md) y fusionar/desplegar la actualización `v1.5.0`.
+2. **Seguimiento pasivo en Google Search Console:** confirmar en *Sitemaps* cuando Googlebot complete el primer rastreo de `/sitemap.xml` (`19` páginas descubiertas) y pulsar `VERIFICAR` si se accede desde la segunda cuenta Google.
+3. **Opcionales futuros:** registrar/enlazar un dominio propio (`nutricionalcoach.com`) si en el futuro se decide invertir en dominio anual, añadir perfiles oficiales de Instagram/LinkedIn cuando se publiquen o incorporar nuevos artículos/mejoras de contenido.

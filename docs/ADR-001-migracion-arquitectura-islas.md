@@ -222,13 +222,19 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   2. **Validación real del primer build automático:** el `push` sobre `c326106` disparó el primer despliegue remoto en Node `22.23.4` (`21` páginas construidas en `6.22 s`, `22` archivos nuevos subidos, `72` reutilizados, `0.00 KiB` Worker JS, `Version ID: 6003ef31-caf6-48b5-9d93-cb76e712ec1f`, cachés guardadas y `build_outcome: success`), verificando en vivo `/` (`HTTP 200`, `2` etiquetas de verificación) y `/login` (hidratación real de `AuthIsland` sin avisos de configuración).
   3. **Cierre de Search Console con seguimiento pasivo:** con la propiedad verificada (`Propietario verificado`), `robots.txt` válido y pruebas en tiempo real en verde tanto en `/` como en `/sitemap.xml`, no procede forzar más solicitudes manuales sobre `workers.dev`; el sitemap queda en espera de rastreo periódico orgánico.
 
+### 4.20. Evolución de `/login` a Portal Privado con Cloud Firestore Spark bajo carga diferida (`2026-12-15`)
+- **Problema:** Sustituir el mensaje provisional de `/login` por un portal real de seguimiento nutricional (registro, restablecimiento de contraseña, metas de peso/estatura, check-ins semanales y exportación a WhatsApp) podía penalizar gravemente el rendimiento si arrastraba `firebase/firestore` al bundle inicial de `/login` o a las rutas públicas, además de requerir aislamiento estricto de datos por usuario bajo `0 €/mes`.
+- **Solución y decisión arquitectónica:**
+  1. **Aislamiento en dos capas (`React.lazy` + `import('firebase/firestore')`):** `AuthIsland.jsx` carga `ClientPortal.jsx` con `React.lazy` + `Suspense` solo cuando `status === 'authenticated' && user`, y `getFirebaseDb()` (`src/lib/firebase.js`) junto con `src/lib/clientPortalService.js` importan `firebase/firestore` de forma dinámica únicamente en navegador. En `./dist` se confirmó `0` referencias Firebase/Firestore en rutas públicas y cero `modulepreload` en `dist/login/index.html` hacia `ClientPortal.*.js` o el chunk diferido de Firestore.
+  2. **Pureza SSR, reglas defensivas y fallback útil:** `src/lib/clientPortalHelpers.js` encapsula validaciones, cálculo de IMC/delta y construcción del resumen WhatsApp (`19/19` pruebas `node --test`, validando `await getFirebaseDb() === null` en SSR Node), `firestore.rules` restringe lectura y escritura con validación de esquema exclusivamente a `request.auth.uid == userId`, y `ClientPortal.jsx` conserva la entrada del usuario cuando Firestore no está activado/accesible permitiendo el envío inmediato por WhatsApp.
+
 ---
 
-## 5. Métricas consolidadas del sistema (`v1.4.4` — Producción real en Cloudflare)
+## 5. Métricas consolidadas del sistema (`v1.5.0`)
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.4.4`; rama `feat/client-portal-panel` lista para `v1.5.0`) |
 | **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/servicios/asesoramiento`, `/contacto`; `/` móvil y escritorio) | Óptimo |
 | **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`40 ms` en `/` escritorio, `60 ms` en `/blog` móvil) | Óptimo |
 | **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s – 0.9 s` (móvil) | Excelente |
@@ -236,10 +242,10 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Total Blocking Time (TBT)** | `0 ms` en todas las rutas (móvil y escritorio) | Sin bloqueo |
 | **Cumulative Layout Shift (CLS)** | `0 – 0.017` | Sin saltos visuales |
 | **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
-| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404 y **0** referencias en `/`; isla `AuthIsland` (`~113 KB`) exclusiva en `/login` (`noindex`, Email/Password + Google OAuth verificados en vivo) | Aislado y verificado en vivo |
-| **Pruebas unitarias (`npm test`)** | **8/8** (`node --test`: `4` de Auth + `4` de origen/canonical/verificación, `0` dependencias extra) | En verde |
+| **Aislamiento Firebase SDK** | **0 KB** en 20 rutas públicas/404; en `/login` (`noindex`), `ClientPortal.jsx` (`React.lazy`) y `firebase/firestore` se descargan únicamente tras autenticarse (sin `modulepreload` en `dist/login/index.html`) | Aislado y verificado |
+| **Pruebas unitarias (`npm test`)** | **19/19** (`node --test`: `7` de Auth + `8` de Portal Cliente/SSR Firestore + `4` de origen/canonical/verificación, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
-| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`) y **95 archivos estáticos** en `./dist` (`0.00 KiB` Worker JS) | SSG de alta velocidad |
+| **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`, `0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
 | **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado (`robots.txt` válido y *Prueba en tiempo real* OK) | Rastreable y verificado |
 | **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, `0 €/mes`) | Activo |
