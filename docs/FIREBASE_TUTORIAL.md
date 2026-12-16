@@ -136,15 +136,13 @@ En la raíz del repositorio existe la plantilla [`.env.example`](../.env.example
 Para que los clientes guarden y consulten su perfil nutricional (`clients/{uid}`) y check-ins semanales (`clients/{uid}/checkins/{id}`) en la nube manteniendo un coste de **`0 €/mes`**:
 
 1. En el menú lateral izquierdo de Firebase Console, abre **Compilación** → **Firestore Database**.
-2. Pulsa **Crear base de datos** (*Create database*).
-3. Selecciona la edición **Standard** (incluida en el plan gratuito **Spark**) y elige una ubicación cercana en Europa (por ejemplo **`eur3 (europe-west)`** o **`europe-southwest1 (Madrid)`**). **No** requiere tarjeta de crédito ni actualización a Blaze.
-4. En el paso de reglas iniciales selecciona **Iniciar en modo de producción** (*Start in production mode*, deniega todo por defecto) y pulsa **Crear**.
-5. Una vez creada la base de datos, entra en la pestaña **Reglas** (*Rules*).
-6. Sustituye todo el contenido del editor por el archivo [`firestore.rules`](../firestore.rules) de este repositorio (o despliégalo con Firebase CLI: `firebase deploy --only firestore:rules`), verificando que las reglas exigen:
+   - **Si ya existe una base de datos `(default)`** (por ejemplo compartida con un backend Admin SDK como *Nutricion Hub Center*): **no** crees otra base de datos ni sustituyas reglas a ciegas; entra directamente en la pestaña **Reglas**, revisa qué colecciones están protegidas y asegúrate de conservar `match /{document=**} { allow read, write: if false; }` junto al bloque `clients/{userId}`.
+2. Si el proyecto es nuevo y no tiene Firestore creado, pulsa **Crear base de datos** (*Create database*), selecciona la edición **Standard** (incluida en el plan gratuito **Spark**, o dentro de la cuota sin coste de `$0.00` hasta `50k` lecturas / `20k` escrituras y eliminaciones diarias / `1 GiB`), elige una ubicación cercana en Europa (`eur3` o `europe-southwest1`), selecciona **Iniciar en modo de producción** y pulsa **Crear**.
+3. En la pestaña **Reglas** (*Rules*), aplica el contenido de [`firestore.rules`](../firestore.rules) de este repositorio (o despliégalo con Firebase CLI: `firebase deploy --only firestore:rules`), verificando que las reglas exigen:
    - Autenticación obligatoria y coincidencia estricta de propietario (`request.auth != null && request.auth.uid == userId`).
    - Validación de tipos, longitudes máximas y rangos (`targetWeightKg` y `weightKg` entre `30` y `300`, `heightCm` entre `100` y `250`, `adherence` entero `1..10`, `energy` entero `1..5`, fechas `AAAA-MM-DD`).
    - Denegación explícita para cualquier otra colección (`match /{document=**}`).
-7. Pulsa **Publicar**. Desde ese momento, el panel `/login` sincroniza perfiles y check-ins al instante en Firestore sin necesidad de recompilar el sitio estático.
+4. Pulsa **Publicar**. Desde ese momento, el panel `/login` sincroniza perfiles y check-ins al instante en Firestore sin necesidad de recompilar el sitio estático.
    *(Nota de degradación elegante: si Firestore aún no está inicializado en consola o el usuario pierde conexión temporalmente, `ClientPortal.jsx` conserva los datos escritos en pantalla, muestra un aviso contextual en español y permite enviar el check-in completo por WhatsApp con un solo clic).*
 
 ---

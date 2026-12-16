@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado e implementado (`v1.4.4` en producción; `v1.5.0` en rama `feat/client-portal-panel`)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.5.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-15
+- **Última revisión:** 2026-12-16
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -222,11 +222,12 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
   2. **Validación real del primer build automático:** el `push` sobre `c326106` disparó el primer despliegue remoto en Node `22.23.4` (`21` páginas construidas en `6.22 s`, `22` archivos nuevos subidos, `72` reutilizados, `0.00 KiB` Worker JS, `Version ID: 6003ef31-caf6-48b5-9d93-cb76e712ec1f`, cachés guardadas y `build_outcome: success`), verificando en vivo `/` (`HTTP 200`, `2` etiquetas de verificación) y `/login` (hidratación real de `AuthIsland` sin avisos de configuración).
   3. **Cierre de Search Console con seguimiento pasivo:** con la propiedad verificada (`Propietario verificado`), `robots.txt` válido y pruebas en tiempo real en verde tanto en `/` como en `/sitemap.xml`, no procede forzar más solicitudes manuales sobre `workers.dev`; el sitemap queda en espera de rastreo periódico orgánico.
 
-### 4.20. Evolución de `/login` a Portal Privado con Cloud Firestore Spark bajo carga diferida (`2026-12-15`)
-- **Problema:** Sustituir el mensaje provisional de `/login` por un portal real de seguimiento nutricional (registro, restablecimiento de contraseña, metas de peso/estatura, check-ins semanales y exportación a WhatsApp) podía penalizar gravemente el rendimiento si arrastraba `firebase/firestore` al bundle inicial de `/login` o a las rutas públicas, además de requerir aislamiento estricto de datos por usuario bajo `0 €/mes`.
+### 4.20. Evolución de `/login` a Portal Privado con Cloud Firestore bajo carga diferida y convivencia segura (`2026-12-15` → `2026-12-16`)
+- **Problema:** Sustituir el mensaje provisional de `/login` por un portal real de seguimiento nutricional (registro, restablecimiento de contraseña, metas de peso/estatura, check-ins semanales y exportación a WhatsApp) podía penalizar gravemente el rendimiento si arrastraba `firebase/firestore` al bundle inicial de `/login` o a las rutas públicas. Además, al revisar **Firebase Console** el `2026-12-16` se descubrió que el proyecto `blog-nutricion` ya contaba con **Cloud Firestore `(default)` (`us-central1`)** compartido con *Nutricion Hub Center* (colección `pacientes`, con regla previa bloqueando toda lectura/escritura cliente mientras una API Go en Cloud Run opera con Admin SDK) bajo plan **Blaze a `$0.00`**.
 - **Solución y decisión arquitectónica:**
-  1. **Aislamiento en dos capas (`React.lazy` + `import('firebase/firestore')`):** `AuthIsland.jsx` carga `ClientPortal.jsx` con `React.lazy` + `Suspense` solo cuando `status === 'authenticated' && user`, y `getFirebaseDb()` (`src/lib/firebase.js`) junto con `src/lib/clientPortalService.js` importan `firebase/firestore` de forma dinámica únicamente en navegador. En `./dist` se confirmó `0` referencias Firebase/Firestore en rutas públicas y cero `modulepreload` en `dist/login/index.html` hacia `ClientPortal.*.js` o el chunk diferido de Firestore.
-  2. **Pureza SSR, reglas defensivas y fallback útil:** `src/lib/clientPortalHelpers.js` encapsula validaciones, cálculo de IMC/delta y construcción del resumen WhatsApp (`19/19` pruebas `node --test`, validando `await getFirebaseDb() === null` en SSR Node), `firestore.rules` restringe lectura y escritura con validación de esquema exclusivamente a `request.auth.uid == userId`, y `ClientPortal.jsx` conserva la entrada del usuario cuando Firestore no está activado/accesible permitiendo el envío inmediato por WhatsApp.
+  1. **Aislamiento en dos capas (`React.lazy` + `import('firebase/firestore')`):** `AuthIsland.jsx` carga `ClientPortal.jsx` con `React.lazy` + `Suspense` solo cuando `status === 'authenticated' && user`, y `getFirebaseDb()` (`src/lib/firebase.js`) junto con `src/lib/clientPortalService.js` importan `firebase/firestore` de forma dinámica únicamente en navegador. En `./dist` y en vivo sobre `workers.dev` se confirmó `0` referencias Firebase/Firestore en rutas públicas y cero `modulepreload` en `dist/login/index.html` hacia `ClientPortal.*.js` o el chunk diferido de Firestore (`570.2 KB`).
+  2. **Pureza SSR, reglas defensivas y fallback útil:** `src/lib/clientPortalHelpers.js` encapsula validaciones, cálculo de IMC/delta y construcción del resumen WhatsApp (`19/19` pruebas `node --test`, validando `await getFirebaseDb() === null` en SSR Node), y `ClientPortal.jsx` conserva la entrada del usuario cuando Firestore no está accesible permitiendo el envío inmediato por WhatsApp.
+  3. **Convivencia segura en Firestore compartido y validación real (`2026-12-16`):** tras leer primero las reglas previas en Firebase Console (sin pisarlas a ciegas), se publicó [`firestore.rules`](../firestore.rules) abriendo exclusivamente `clients/{userId}` y `checkins/{checkinId}` para su dueño autenticado (`request.auth.uid == userId`) y conservando `match /{document=**} { allow read, write: if false; }` sobre `pacientes` y el resto de colecciones del Hub. En *Uso y facturación* se verificó coste real `$0.00` dentro de la cuota gratuita (`50k` lecturas, `20k` escrituras y `20k` eliminaciones diarias), superando la prueba CRUD completa en `127.0.0.1:5173/login` y el despliegue automático en **Workers Builds** sobre `e1e12bf` (`Version ID: f6b86196-5d43-4208-ad91-1dbb703356fe`).
 
 ---
 
@@ -234,7 +235,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.4.4`; rama `feat/client-portal-panel` lista para `v1.5.0`) |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.5.0`, `f6b86196-5d43-4208-ad91-1dbb703356fe`) |
 | **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (`/`, `/blog`, `/blog/la-importancia-del-desayuno`, `/servicios`, `/servicios/asesoramiento`, `/contacto`; `/` móvil y escritorio) | Óptimo |
 | **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`40 ms` en `/` escritorio, `60 ms` en `/blog` móvil) | Óptimo |
 | **First Contentful Paint (FCP)** | `0.2 s` (escritorio) / `0.8 s – 0.9 s` (móvil) | Excelente |

@@ -4,20 +4,22 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
-## [1.5.0] - 2026-12-15
+## [1.5.0] - 2026-12-16
 
 ### Añadido
 - **Registro y recuperación de contraseña en `/login`:** `src/lib/authHelpers.js` (`validateResetEmail`, `validateSignUpInput`, más mapeos en español como `auth/email-already-in-use`, `auth/weak-password`, `auth/requires-recent-login`, `auth/invalid-action-code`) y selector de modos en `src/components/AuthIsland.jsx` con `createUserWithEmailAndPassword` + `updateProfile` y `sendPasswordResetEmail`.
-- **Capa de datos Firestore Spark (`0 €/mes`) y reglas por UID:**
+- **Capa de datos Cloud Firestore y reglas por UID:**
   - `src/lib/clientPortalHelpers.js` con validación de perfil nutricional (`goal`, `targetWeightKg`, `heightCm`, `notes`), validación de check-ins (`date`, `weightKg`, `adherence` 1–10, `energy` 1–5, `notes`), ordenación determinista, métricas de progreso (peso actual, delta vs meta, IMC y cambio acumulado), mapeo de errores Firestore en español y generador de resumen pre-codificado para **WhatsApp** (`https://wa.me/34655397061?text=...`).
   - `getFirebaseDb()` en `src/lib/firebase.js` (guardado por `typeof window === 'undefined'` e `import('firebase/firestore')` dinámico bajo demanda) y servicio CRUD `src/lib/clientPortalService.js` acotado a `clients/{uid}` y `clients/{uid}/checkins/{id}`.
-  - Reglas de seguridad `firestore.rules` con restricción estricta de propietario (`request.auth != null && request.auth.uid == userId`), validación de campos/rangos y denegación explícita global.
-- **Panel privado de seguimiento nutricional (`ClientPortal.jsx`):** componente React cargado de forma diferida (`React.lazy` + `Suspense`) solo cuando el usuario está autenticado en `src/components/AuthIsland.jsx` (junto a ajuste responsive `max-w-3xl` en `src/pages/login.astro`), incluyendo resumen métrico, editor de objetivo, registro/borrado de check-ins, fallback contextual en español si Firestore aún no está habilitado u offline (sin perder los datos escritos) y envío directo por WhatsApp.
+  - Reglas de seguridad `firestore.rules` con restricción estricta de propietario (`request.auth != null && request.auth.uid == userId`), validación de campos/rangos y denegación explícita global (`match /{document=**} { allow read, write: if false; }`) para preservar el cierre cliente sobre colecciones compartidas de *Nutricion Hub Center* (`pacientes`).
+- **Panel privado de seguimiento nutricional (`ClientPortal.jsx`):** componente React cargado de forma diferida (`React.lazy` + `Suspense`) solo cuando el usuario está autenticado en `src/components/AuthIsland.jsx` (junto a ajuste responsive `max-w-3xl` en `src/pages/login.astro`), incluyendo resumen métrico, editor de objetivo, registro/borrado de check-ins, fallback contextual en español si Firestore no está disponible (sin perder los datos escritos) y envío directo por WhatsApp.
 - **Suite de pruebas (`tests/auth.test.js` + `tests/clientPortal.test.js`):** ampliada de `8` a **`19/19`** pruebas unitarias (`node --test`: `7` de Auth, `8` de Portal Cliente/SSR Firestore y `4` de SEO canónico), incluyendo comprobación SSR de `getFirebaseDb() === null` en Node.
-- **Documentación:** nuevo Paso 6 en `docs/FIREBASE_TUTORIAL.md` para habilitar Cloud Firestore en plan Spark y publicar `firestore.rules`, junto a actualización de `README.md`, `plan.md`, `docs/POST_PRODUCTION_ROADMAP.md` y `docs/ADR-001-migracion-arquitectura-islas.md` (`§4.20`).
+- **Documentación:** nuevo Paso 6 en `docs/FIREBASE_TUTORIAL.md` (incluyendo nota de coexistencia en bases compartidas y publicación segura de `firestore.rules`), junto a actualización de `README.md`, `plan.md`, `docs/POST_PRODUCTION_ROADMAP.md` y `docs/ADR-001-migracion-arquitectura-islas.md` (`§4.20`).
 
 ### Verificado
 - `npm test` (`19/19` en verde), `npm run lint` (`0` errores) y `npm run build` (`21` páginas en `./dist` con `0` referencias a Firebase/Firestore en rutas públicas y sin `modulepreload` de `ClientPortal` ni del chunk de Firestore en `/login/index.html`).
+- Publicación de `firestore.rules` en Firebase Console sobre Cloud Firestore `(default)` (`us-central1`, proyecto compartido en plan Blaze con coste real `$0.00` dentro de la cuota gratuita diaria de `50k` lecturas, `20k` escrituras y `20k` eliminaciones / `1 GB`) y prueba CRUD autenticada end-to-end en preview local (`127.0.0.1:5173/login`): guardar perfil, crear check-in, comprobar persistencia tras recargar, móvil `375×812` sin desbordamiento (`overflowMobile: false`), borrado persistido y `0` errores de consola.
+- Despliegue automático en producción via **Cloudflare Workers Builds** sobre `e1e12bf` (`build_outcome: success`, Version ID `f6b86196-5d43-4208-ad91-1dbb703356fe`, `100%` tráfico), verificando en vivo `https://nutrition-blog.adevdam.workers.dev/` (`HTTP 200`, `0` assets Firebase) y `/login` (modos **Iniciar sesión**, **Crear cuenta** y **¿Has olvidado tu contraseña?**, sin carga diferida anticipada de Firestore y `0` errores de consola).
 
 ---
 
