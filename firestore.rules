@@ -1,5 +1,8 @@
 rules_version = '2';
 
+// Coexists with Nutricion Hub Center server-managed collections (e.g. pacientes):
+// only clients/{userId} and clients/{userId}/checkins/{checkinId} are accessible
+// directly from client SDKs for the authenticated owner; every other path stays closed.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(userId) {
