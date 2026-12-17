@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado, implementado y desplegado en producción (`v1.5.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-16
+- **Última revisión:** 2026-12-17
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -227,7 +227,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 - **Solución y decisión arquitectónica:**
   1. **Aislamiento en dos capas (`React.lazy` + `import('firebase/firestore')`):** `AuthIsland.jsx` carga `ClientPortal.jsx` con `React.lazy` + `Suspense` solo cuando `status === 'authenticated' && user`, y `getFirebaseDb()` (`src/lib/firebase.js`) junto con `src/lib/clientPortalService.js` importan `firebase/firestore` de forma dinámica únicamente en navegador. En `./dist` y en vivo sobre `workers.dev` se confirmó `0` referencias Firebase/Firestore en rutas públicas y cero `modulepreload` en `dist/login/index.html` hacia `ClientPortal.*.js` o el chunk diferido de Firestore (`570.2 KB`).
   2. **Pureza SSR, reglas defensivas y fallback útil:** `src/lib/clientPortalHelpers.js` encapsula validaciones, cálculo de IMC/delta y construcción del resumen WhatsApp (`19/19` pruebas `node --test`, validando `await getFirebaseDb() === null` en SSR Node), y `ClientPortal.jsx` conserva la entrada del usuario cuando Firestore no está accesible permitiendo el envío inmediato por WhatsApp.
-  3. **Convivencia segura en Firestore compartido y validación real (`2026-12-16`):** tras leer primero las reglas previas en Firebase Console (sin pisarlas a ciegas), se publicó [`firestore.rules`](../firestore.rules) abriendo exclusivamente `clients/{userId}` y `checkins/{checkinId}` para su dueño autenticado (`request.auth.uid == userId`) y conservando `match /{document=**} { allow read, write: if false; }` sobre `pacientes` y el resto de colecciones del Hub. En *Uso y facturación* se verificó coste real `$0.00` dentro de la cuota gratuita (`50k` lecturas, `20k` escrituras y `20k` eliminaciones diarias), superando la prueba CRUD completa en `127.0.0.1:5173/login` y el despliegue automático en **Workers Builds** sobre `e1e12bf` (`Version ID: f6b86196-5d43-4208-ad91-1dbb703356fe`).
+  3. **Convivencia segura en Firestore compartido y validación real (`2026-12-16` → `2026-12-17`):** tras leer primero las reglas previas en Firebase Console (sin pisarlas a ciegas), se publicó [`firestore.rules`](../firestore.rules) abriendo exclusivamente `clients/{userId}` y `checkins/{checkinId}` para su dueño autenticado (`request.auth.uid == userId`) y conservando `match /{document=**} { allow read, write: if false; }` sobre `pacientes` y el resto de colecciones del Hub. En *Uso y facturación* se verificó coste real `$0.00` dentro de la cuota gratuita (`50k` lecturas, `20k` escrituras y `20k` eliminaciones diarias), superando la prueba CRUD completa tanto en local como en `workers.dev/login` (`Version ID: f6b86196-5d43-4208-ad91-1dbb703356fe`). Adicionalmente (`2026-12-17`), en la **Zona de pruebas de reglas** se verificó el rechazo explícito de lectura anónima en `clients/{uid}`, lectura/borrado cruzado entre UIDs autenticados y lectura autenticada de `pacientes/{id}`, autorizando solo la lectura autenticada de `clients/{uid}` para su propietario.
 
 ---
 
