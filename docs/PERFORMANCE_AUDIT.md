@@ -1,10 +1,10 @@
 # Auditoría de Rendimiento y Core Web Vitals
 
-Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)**, la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`) y la alineación SEO canónica a coste `0 €/mes` (`v1.4.2`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
+Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)**, la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`), la alineación SEO canónica a coste `0 €/mes` (`v1.4.2`) y la re-verificación tras incorporar el portal diferido en `/login` (`v1.5.0`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
 
 ---
 
-## 1. Resultados de Lighthouse en Producción Real (`v1.4.1` — `v1.4.2`)
+## 1. Resultados de Lighthouse en Producción Real (`v1.4.1` — `v1.5.0`)
 
 ### 1.1. Línea base completa de 7 rutas (`v1.4.1`, 2026-12-02) sobre Cloudflare Global Edge (`https://nutrition-blog.adevdam.workers.dev`)
 
@@ -28,6 +28,16 @@ Tras alinear `canonical`, `og:url`, JSON-LD, `/sitemap.xml` y `/robots.txt` sobr
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `/` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.2 s` | `0 ms` | `0.017` | `canonical: 1`, `robots-txt: 1` |
 | `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.4 s` | `0 ms` | `0.005` | `canonical: 1`, `robots-txt: 1` |
+
+### 1.1c. Re-verificación tras despliegue del Portal Privado `v1.5.0` (2026-12-18)
+
+Ejecución secuencial en vivo con **Lighthouse CLI `13.9.0`** (Chrome Headless) sobre `https://nutrition-blog.adevdam.workers.dev` tras desplegar `v1.5.0` (Auth + registro/recuperación + `ClientPortal.jsx` diferido + Firestore) y comprobar ausencia de peticiones a Firebase/Firestore en las rutas públicas:
+
+| Ruta (Factor de forma) | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | Speed Index | TTFB | Red / Firebase |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `/` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.4 s` | `0 ms` | `0` | `1.0 s` | `220 ms` | `17` req (`225.9 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
+| `/` (Escritorio) | **100** | **100** | **100** | **100** | `0.3 s` | `0.3 s` | `0 ms` | `0.015` | `0.3 s` | `60 ms` | `17` req (`226.0 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
+| `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.5 s` | `0 ms` | `0.005` | `1.0 s` | `270 ms` | `12` req (`186.0 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
 
 ### 1.2. Verificación de Cabeceras HTTP y Caché Edge en Producción (`curl -sSI`)
 
