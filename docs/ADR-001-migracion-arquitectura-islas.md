@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado, implementado y desplegado en producción (`v1.5.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-18
+- **Última revisión:** 2026-12-19
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -220,7 +220,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 - **Solución y decisión arquitectónica:**
   1. **CI/CD nativo en Cloudflare Workers Builds (frente a GitHub Actions):** se eligió la integración nativa de Cloudflare (`Alvar0dev/nutrition-blog`, rama `main`, `3,000` min/mes gratuitos) para evitar mantener archivos `.github/workflows/*.yml` y secretos duplicados en GitHub. Se sustituyeron los comandos por defecto por `npm run build` + `npx cf deploy ./dist` (producción) y `npx cf previews deploy ./dist` (*Previews Base*), con `build_caching_enabled: true`, token dedicado y las `6` variables `PUBLIC_FIREBASE_*` cargadas en ambos entornos.
   2. **Validación real del primer build automático:** el `push` sobre `c326106` disparó el primer despliegue remoto en Node `22.23.4` (`21` páginas construidas en `6.22 s`, `22` archivos nuevos subidos, `72` reutilizados, `0.00 KiB` Worker JS, `Version ID: 6003ef31-caf6-48b5-9d93-cb76e712ec1f`, cachés guardadas y `build_outcome: success`), verificando en vivo `/` (`HTTP 200`, `2` etiquetas de verificación) y `/login` (hidratación real de `AuthIsland` sin avisos de configuración).
-  3. **Cierre de Search Console con seguimiento pasivo:** con la propiedad verificada (`Propietario verificado`), `robots.txt` válido y pruebas en tiempo real en verde tanto en `/` como en `/sitemap.xml`, no procede forzar más solicitudes manuales sobre `workers.dev`; el sitemap queda en espera de rastreo periódico orgánico.
+  3. **Cierre de Search Console multi-propietario con seguimiento pasivo (`2026-12-14` → `2026-12-19`):** gracias al array `GOOGLE_SITE_VERIFICATIONS` en `BaseHead.astro` (`v1.4.4`, evitando redirecciones `307` de archivos `.html` bajo `drop-trailing-slash`), el `2026-12-19` quedó verificada automáticamente por *Etiqueta HTML* la segunda cuenta Google (`/u/1/`, resolviendo en automatización el selector case-sensitive por `text-transform: uppercase`), dejando ambas cuentas con acceso propietario. Con `/sitemap.xml` (`application/xml`) y `/robots.txt` (`text/plain`) respondiendo `HTTP 200` en vivo, no procede forzar solicitudes manuales sobre `workers.dev`; el sitemap e *Indexación de páginas* (`Se están procesando los datos`) aguardan el rastreo periódico orgánico de Googlebot.
 
 ### 4.20. Evolución de `/login` a Portal Privado con Cloud Firestore bajo carga diferida y convivencia segura (`2026-12-15` → `2026-12-17`)
 - **Problema y dificultades encontradas:** Sustituir el mensaje provisional de `/login` por un portal real de seguimiento nutricional (registro, restablecimiento de contraseña, metas de peso/estatura, check-ins semanales y exportación a WhatsApp) presentó cuatro fricciones técnicas y operativas concretas:
@@ -239,7 +239,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.5.0`, `5bf665f` / `f6b86196-5d43-4208-ad91-1dbb703356fe`) |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.5.0`, `c808e33` / `f6b86196-5d43-4208-ad91-1dbb703356fe`) |
 | **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (re-check `v1.5.0` el `2026-12-18` en `/` móvil [`0.9 s` / `1.4 s` / `0 ms` / `0`], `/` escritorio [`0.3 s` / `0.3 s` / `0 ms` / `0.015`] y `/blog/la-importancia-del-desayuno` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0.005`], más `v1.4.1` en `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto`) | Verificado `100/100` (`v1.5.0`) |
 | **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`60 ms` en `/` escritorio y `220 ms` en `/` móvil el `2026-12-18`; `270 ms` en `/blog/la-importancia-del-desayuno`) | Óptimo |
 | **First Contentful Paint (FCP)** | `0.3 s` en escritorio (`0.2 s` en `v1.4.1`) / `0.9 s` en móvil (`v1.5.0`) | Excelente |
@@ -252,6 +252,6 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`, `0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado (`robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml` en espera orgánica al `2026-12-18`) | Rastreable y verificado |
-| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build `5bf665f` en `success`, `0 €/mes`) | Activo |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml` en espera orgánica) | Rastreable y verificado |
+| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build `c808e33` en `success`, `0 €/mes`) | Activo |
 
