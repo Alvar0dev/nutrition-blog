@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado, implementado y desplegado en producción (`v1.5.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-19
+- **Última revisión:** 2026-12-20
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -239,7 +239,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.5.0`, `c808e33` / `f6b86196-5d43-4208-ad91-1dbb703356fe`) |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.5.0`, `5348950` / `f6b86196-5d43-4208-ad91-1dbb703356fe`) |
 | **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (re-check `v1.5.0` el `2026-12-18` en `/` móvil [`0.9 s` / `1.4 s` / `0 ms` / `0`], `/` escritorio [`0.3 s` / `0.3 s` / `0 ms` / `0.015`] y `/blog/la-importancia-del-desayuno` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0.005`], más `v1.4.1` en `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto`) | Verificado `100/100` (`v1.5.0`) |
 | **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`60 ms` en `/` escritorio y `220 ms` en `/` móvil el `2026-12-18`; `270 ms` en `/blog/la-importancia-del-desayuno`) | Óptimo |
 | **First Contentful Paint (FCP)** | `0.3 s` en escritorio (`0.2 s` en `v1.4.1`) / `0.9 s` en móvil (`v1.5.0`) | Excelente |
@@ -252,6 +252,6 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`, `0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml` en espera orgánica) | Rastreable y verificado |
-| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build `c808e33` en `success`, `0 €/mes`) | Activo |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml` en espera orgánica re-confirmada el `2026-12-20`) | Rastreable y verificado |
+| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build `5348950` en `success`, `0 €/mes`) | Activo |
 
