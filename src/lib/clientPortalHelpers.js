@@ -116,6 +116,27 @@ function isValidIsoCalendarDate(dateStr) {
   );
 }
 
+const MS_PER_DAY = 86_400_000;
+
+function getIsoWeekStartDayIndex(dateStr) {
+  if (!isValidIsoCalendarDate(dateStr)) {
+    return null;
+  }
+  const [year, month, day] = dateStr.trim().split('-').map(Number);
+  const utcMs = Date.UTC(year, month - 1, day);
+  const dayOfWeek = new Date(utcMs).getUTCDay();
+  const offsetToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+  return Math.floor(utcMs / MS_PER_DAY) - offsetToMonday;
+}
+
+function formatShortDateLabel(isoDate) {
+  const parts = String(isoDate || '').split('-');
+  if (parts.length !== 3) {
+    return String(isoDate || '');
+  }
+  return `${parts[2]}/${parts[1]}`;
+}
+
 /**
  * Validate and normalize client goal profile form values.
  * @param {Record<string, unknown>} input
@@ -234,11 +255,217 @@ export function sortCheckInsDesc(checkIns = []) {
 }
 
 /**
+ * Compute consecutive ISO-week check-in streak metrics (Monday-based weeks).
+ * Multiple check-ins in the same ISO week count once. A streak remains active
+ * if the most recent check-in occurred in the current week or the immediately
+ * preceding week relative to `referenceDate`.
+ * @param {Array<{ date?: string }>} checkIns
+ * @param {string} [referenceDate]
+ * @returns {{ currentWeeks: number, bestWeeks: number, totalWeeks: number, loggedThisWeek: boolean, isActive: boolean }}
+ */
+export function computeWeeklyStreak(checkIns = [], referenceDate = getTodayIsoDate()) {
+  const weekSet = new Set();
+  for (const item of checkIns) {
+    const weekStart = getIsoWeekStartDayIndex(item?.date);
+    if (weekStart !== null) {
+      weekSet.add(weekStart);
+    }
+  }
+
+  const uniqueWeeks = [...weekSet].sort((a, b) => b - a);
+  const totalWeeks = uniqueWeeks.length;
+
+  if (totalWeeks === 0) {
+    return {
+      currentWeeks: 0,
+      bestWeeks: 0,
+      totalWeeks: 0,
+      loggedThisWeek: false,
+      isActive: false,
+    };
+  }
+
+  let bestWeeks = 1;
+  let running = 1;
+  for (let i = 1; i < uniqueWeeks.length; i += 1) {
+    if (uniqueWeeks[i - 1] - uniqueWeeks[i] === 7) {
+      running += 1;
+      if (running > bestWeeks) {
+        bestWeeks = running;
+      }
+    } else {
+      running = 1;
+    }
+  }
+
+  const refWeekStart = getIsoWeekStartDayIndex(referenceDate) ?? uniqueWeeks[0];
+  const loggedThisWeek = weekSet.has(refWeekStart);
+  const latestWeekStart = uniqueWeeks[0];
+
+  let currentWeeks = 0;
+  if (latestWeekStart >= refWeekStart - 7) {
+    currentWeeks = 1;
+    for (let i = 1; i < uniqueWeeks.length; i += 1) {
+      if (uniqueWeeks[i - 1] - uniqueWeeks[i] === 7) {
+        currentWeeks += 1;
+      } else {
+        break;
+      }
+    }
+  }
+
+  return {
+    currentWeeks,
+    bestWeeks,
+    totalWeeks,
+    loggedThisWeek,
+    isActive: currentWeeks > 0,
+  };
+}
+
+/**
+ * Build a pure SVG geometry model for the client's chronological weight evolution chart.
+ * @param {Array<{ id?: string, date?: string, weightKg?: number|string, createdAtMs?: number }>} checkIns
+ * @param {{ targetWeightKg?: number|null, width?: number, height?: number, maxPoints?: number }} [options]
+ */
+export function buildWeightChartModel(
+  checkIns = [],
+  { targetWeightKg = null, width = 640, height = 220, maxPoints = 12 } = {}
+) {
+  const padding = { top: 22, right: 20, bottom: 32, left: 48 };
+  const plotWidth = Math.max(1, width - padding.left - padding.right);
+  const plotHeight = Math.max(1, height - padding.top - padding.bottom);
+
+  const validEntries = checkIns
+    .filter(
+      (item) =>
+        isValidIsoCalendarDate(item?.date) &&
+        item?.weightKg !== null &&
+        item?.weightKg !== undefined &&
+        Number.isFinite(Number(item.weightKg))
+    )
+    .map((item) => ({
+      id: item.id || `${item.date}-${item.weightKg}`,
+      date: item.date.trim(),
+      weightKg: Number(Number(item.weightKg).toFixed(1)),
+      createdAtMs: Number(item.createdAtMs) || 0,
+    }))
+    .sort((a, b) => {
+      const dateCompare = a.date.localeCompare(b.date);
+      if (dateCompare !== 0) {
+        return dateCompare;
+      }
+      return a.createdAtMs - b.createdAtMs;
+    });
+
+  const sliced = maxPoints > 0 ? validEntries.slice(-maxPoints) : validEntries;
+
+  if (sliced.length === 0) {
+    return {
+      hasData: false,
+      width,
+      height,
+      padding,
+      points: [],
+      polylinePoints: '',
+      areaPath: '',
+      yTicks: [],
+      targetLine: null,
+      minWeightKg: null,
+      maxWeightKg: null,
+    };
+  }
+
+  const weights = sliced.map((entry) => entry.weightKg);
+  const minWeightKg = Math.min(...weights);
+  const maxWeightKg = Math.max(...weights);
+
+  const parsedTarget =
+    targetWeightKg !== null &&
+    targetWeightKg !== undefined &&
+    targetWeightKg !== '' &&
+    Number.isFinite(Number(targetWeightKg))
+      ? Number(Number(targetWeightKg).toFixed(1))
+      : null;
+
+  const scaleValues = parsedTarget !== null ? [...weights, parsedTarget] : weights;
+  const rawMin = Math.min(...scaleValues);
+  const rawMax = Math.max(...scaleValues);
+  const rawSpan = rawMax - rawMin;
+  const margin = rawSpan > 0 ? Math.max(0.5, Number((rawSpan * 0.15).toFixed(1))) : 1.5;
+
+  const domainMin = Number((rawMin - margin).toFixed(1));
+  const domainMax = Number((rawMax + margin).toFixed(1));
+  const domainSpan = Math.max(0.1, domainMax - domainMin);
+
+  const mapY = (weight) =>
+    Number((padding.top + ((domainMax - weight) / domainSpan) * plotHeight).toFixed(1));
+
+  const points = sliced.map((entry, index) => {
+    const x =
+      sliced.length === 1
+        ? Number((padding.left + plotWidth / 2).toFixed(1))
+        : Number((padding.left + (index / (sliced.length - 1)) * plotWidth).toFixed(1));
+    const y = mapY(entry.weightKg);
+
+    return {
+      ...entry,
+      shortLabel: formatShortDateLabel(entry.date),
+      x,
+      y,
+    };
+  });
+
+  const polylinePoints = points.map((point) => `${point.x},${point.y}`).join(' ');
+  const baselineY = Number((padding.top + plotHeight).toFixed(1));
+  const areaPath =
+    points.length >= 2
+      ? [
+          `M ${points[0].x},${points[0].y}`,
+          ...points.slice(1).map((point) => `L ${point.x},${point.y}`),
+          `L ${points[points.length - 1].x},${baselineY}`,
+          `L ${points[0].x},${baselineY}`,
+          'Z',
+        ].join(' ')
+      : '';
+
+  const midWeight = Number(((domainMax + domainMin) / 2).toFixed(1));
+  const yTicks = [domainMax, midWeight, domainMin].map((value) => ({
+    value,
+    label: `${value.toFixed(1)}`,
+    y: mapY(value),
+  }));
+
+  const targetLine =
+    parsedTarget !== null
+      ? {
+          weightKg: parsedTarget,
+          y: mapY(parsedTarget),
+        }
+      : null;
+
+  return {
+    hasData: true,
+    width,
+    height,
+    padding,
+    points,
+    polylinePoints,
+    areaPath,
+    yTicks,
+    targetLine,
+    minWeightKg,
+    maxWeightKg,
+  };
+}
+
+/**
  * Compute client progress summary metrics from profile and check-in history.
  * @param {{ goal?: string, targetWeightKg?: number|null, heightCm?: number|null }} profile
  * @param {Array<{ date: string, weightKg: number, adherence?: number, energy?: number }>} checkIns
+ * @param {{ referenceDate?: string }} [options]
  */
-export function computeProgressMetrics(profile = {}, checkIns = []) {
+export function computeProgressMetrics(profile = {}, checkIns = [], options = {}) {
   const ordered = sortCheckInsDesc(checkIns);
   const totalCheckIns = ordered.length;
   const latest = ordered[0] || null;
@@ -278,6 +505,8 @@ export function computeProgressMetrics(profile = {}, checkIns = []) {
       ? Number((latestWeightKg / (heightCm / 100) ** 2).toFixed(1))
       : null;
 
+  const weeklyStreak = computeWeeklyStreak(ordered, options?.referenceDate);
+
   return {
     totalCheckIns,
     latestDate: latest?.date || null,
@@ -286,6 +515,7 @@ export function computeProgressMetrics(profile = {}, checkIns = []) {
     weightChangeKg,
     deltaToTargetKg,
     bmi,
+    weeklyStreak,
   };
 }
 
@@ -373,6 +603,11 @@ export function buildCheckInWhatsAppUrl({
 
   if (metrics?.bmi !== null && metrics?.bmi !== undefined) {
     lines.push(`IMC estimado: ${metrics.bmi}`);
+  }
+
+  if (metrics?.weeklyStreak?.currentWeeks > 0) {
+    const weeks = metrics.weeklyStreak.currentWeeks;
+    lines.push(`Racha semanal: ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`);
   }
 
   return `https://wa.me/${WHATSAPP_COACH_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;

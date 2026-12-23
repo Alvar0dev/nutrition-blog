@@ -7,6 +7,8 @@ import {
   validateProfileInput,
   validateCheckInInput,
   sortCheckInsDesc,
+  computeWeeklyStreak,
+  buildWeightChartModel,
   computeProgressMetrics,
   getFirestoreErrorMessage,
   buildCheckInWhatsAppUrl,
@@ -163,6 +165,143 @@ test('buildCheckInWhatsAppUrl builds a safe encoded link to the coach WhatsApp n
   assert.match(decoded, /75\.5 kg/);
   assert.match(decoded, /9\/10/);
   assert.match(decoded, /24\.7/);
+});
+
+test('computeWeeklyStreak counts consecutive ISO weeks, deduplicates same-week check-ins, and handles year boundaries', () => {
+  const streak = computeWeeklyStreak(
+    [
+      { id: '1', date: '2027-01-05', weightKg: 74.0 }, // ISO week starting Mon 2027-01-04
+      { id: '2', date: '2026-12-30', weightKg: 74.4 }, // ISO week starting Mon 2026-12-28
+      { id: '3', date: '2026-12-28', weightKg: 74.6 }, // duplicate in same week as id 2
+      { id: '4', date: '2026-12-23', weightKg: 75.0 }, // ISO week starting Mon 2026-12-21
+      // gap on week of 2026-12-14
+      { id: '5', date: '2026-12-09', weightKg: 75.8 }, // ISO week starting Mon 2026-12-07
+      { id: '6', date: '2026-12-02', weightKg: 76.2 }, // ISO week starting Mon 2026-11-30
+    ],
+    '2027-01-06'
+  );
+
+  assert.deepEqual(streak, {
+    currentWeeks: 3,
+    bestWeeks: 3,
+    totalWeeks: 5,
+    loggedThisWeek: true,
+    isActive: true,
+  });
+});
+
+test('computeWeeklyStreak keeps streak active when last check-in was previous calendar week and resets after a full missed week', () => {
+  const stillActive = computeWeeklyStreak(
+    [
+      { id: '1', date: '2026-12-16', weightKg: 75.0 }, // week of 2026-12-14
+      { id: '2', date: '2026-12-09', weightKg: 75.5 }, // week of 2026-12-07
+    ],
+    '2026-12-23' // week of 2026-12-21 (1 week after last check-in)
+  );
+
+  assert.equal(stillActive.currentWeeks, 2);
+  assert.equal(stillActive.bestWeeks, 2);
+  assert.equal(stillActive.loggedThisWeek, false);
+  assert.equal(stillActive.isActive, true);
+
+  const broken = computeWeeklyStreak(
+    [
+      { id: '1', date: '2026-12-09', weightKg: 75.5 }, // week of 2026-12-07
+      { id: '2', date: '2026-12-02', weightKg: 76.0 }, // week of 2026-11-30
+    ],
+    '2026-12-23' // missed full week of 2026-12-14
+  );
+
+  assert.equal(broken.currentWeeks, 0);
+  assert.equal(broken.bestWeeks, 2);
+  assert.equal(broken.loggedThisWeek, false);
+  assert.equal(broken.isActive, false);
+
+  const empty = computeWeeklyStreak([], '2026-12-23');
+  assert.deepEqual(empty, {
+    currentWeeks: 0,
+    bestWeeks: 0,
+    totalWeeks: 0,
+    loggedThisWeek: false,
+    isActive: false,
+  });
+});
+
+test('buildWeightChartModel orders points chronologically, maps bounded SVG coordinates, and computes target line', () => {
+  const model = buildWeightChartModel(
+    [
+      { id: 'b', date: '2026-12-15', weightKg: 75.5 },
+      { id: 'a', date: '2026-12-01', weightKg: 78.0 },
+      { id: 'c', date: '2026-12-22', weightKg: 74.8 },
+    ],
+    { targetWeightKg: 72.0, width: 640, height: 220 }
+  );
+
+  assert.equal(model.hasData, true);
+  assert.equal(model.points.length, 3);
+  assert.deepEqual(
+    model.points.map((p) => p.date),
+    ['2026-12-01', '2026-12-15', '2026-12-22']
+  );
+  assert.deepEqual(
+    model.points.map((p) => p.shortLabel),
+    ['01/12', '15/12', '22/12']
+  );
+  assert.equal(model.minWeightKg, 74.8);
+  assert.equal(model.maxWeightKg, 78.0);
+  assert.ok(model.points[0].x < model.points[1].x && model.points[1].x < model.points[2].x);
+  // Lower weight sits lower on Y-axis (larger SVG y value)
+  assert.ok(model.points[0].y < model.points[2].y);
+  assert.ok(model.targetLine !== null);
+  assert.equal(model.targetLine.weightKg, 72.0);
+  assert.ok(model.targetLine.y > model.points[2].y);
+  assert.equal(model.yTicks.length, 3);
+  assert.ok(model.polylinePoints.split(' ').length === 3);
+  assert.ok(model.areaPath.startsWith('M '));
+});
+
+test('buildWeightChartModel safely handles empty, single-point, and flat-weight series without NaN', () => {
+  const empty = buildWeightChartModel([]);
+  assert.equal(empty.hasData, false);
+  assert.deepEqual(empty.points, []);
+
+  const single = buildWeightChartModel([{ id: '1', date: '2026-12-23', weightKg: 75.0 }]);
+  assert.equal(single.hasData, true);
+  assert.equal(single.points.length, 1);
+  assert.ok(Number.isFinite(single.points[0].x));
+  assert.ok(Number.isFinite(single.points[0].y));
+
+  const flat = buildWeightChartModel([
+    { id: '1', date: '2026-12-16', weightKg: 75.0 },
+    { id: '2', date: '2026-12-23', weightKg: 75.0 },
+  ]);
+  assert.equal(flat.points.length, 2);
+  assert.equal(flat.points[0].y, flat.points[1].y);
+  assert.ok(Number.isFinite(flat.points[0].y));
+});
+
+test('computeProgressMetrics includes weeklyStreak and WhatsApp summary reports active streak when present', () => {
+  const metrics = computeProgressMetrics(
+    { goal: 'perdida-grasa', targetWeightKg: 72, heightCm: 175 },
+    [
+      { id: 'a', date: '2026-12-16', weightKg: 76.2 },
+      { id: 'b', date: '2026-12-23', weightKg: 75.5 },
+    ],
+    { referenceDate: '2026-12-23' }
+  );
+
+  assert.equal(metrics.weeklyStreak.currentWeeks, 2);
+  assert.equal(metrics.weeklyStreak.bestWeeks, 2);
+  assert.equal(metrics.weeklyStreak.loggedThisWeek, true);
+
+  const url = buildCheckInWhatsAppUrl({
+    clientName: 'Carlos Test',
+    profile: { goal: 'perdida-grasa', targetWeightKg: 72 },
+    checkIn: { date: '2026-12-23', weightKg: 75.5, adherence: 9, energy: 4 },
+    metrics,
+  });
+  const decoded = decodeURIComponent(url.split('?text=')[1]);
+  assert.match(decoded, /Racha semanal: 2 semanas/);
 });
 
 test('getFirebaseDb returns null during Node SSR execution', async () => {

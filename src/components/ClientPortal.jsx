@@ -17,6 +17,7 @@ import {
   loadClientPortalData,
   saveClientProfile,
 } from '../lib/clientPortalService.js';
+import WeightEvolutionChart from './WeightEvolutionChart.jsx';
 
 function createInitialCheckInForm() {
   return {
@@ -47,6 +48,19 @@ function formatSignedKg(value) {
   }
   const prefix = value > 0 ? '+' : '';
   return `${prefix}${value} kg`;
+}
+
+function formatStreakCaption(streak) {
+  if (!streak || streak.totalWeeks === 0) {
+    return 'Registra tu 1ª semana';
+  }
+  if (streak.currentWeeks > 0) {
+    if (streak.bestWeeks > streak.currentWeeks) {
+      return `Mejor racha: ${streak.bestWeeks} sem.`;
+    }
+    return streak.loggedThisWeek ? 'Semana actual al día' : 'Registra esta semana';
+  }
+  return `Mejor racha: ${streak.bestWeeks} sem.`;
 }
 
 export default function ClientPortal({ user }) {
@@ -243,7 +257,7 @@ export default function ClientPortal({ user }) {
 
       {/* Progress summary metrics */}
       <section aria-label="Resumen de progreso">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <div className="rounded-xl border border-silver/25 bg-accent/5 p-3.5">
             <p className="text-xs uppercase tracking-wider text-silver">Peso actual</p>
             <p className="mt-1 font-display text-xl sm:text-2xl text-accent">
@@ -287,8 +301,27 @@ export default function ClientPortal({ user }) {
                 : 'Registros guardados'}
             </p>
           </div>
+
+          <div
+            data-weekly-streak
+            className="col-span-2 sm:col-span-1 rounded-xl border border-silver/25 bg-accent/5 p-3.5"
+          >
+            <p className="text-xs uppercase tracking-wider text-silver">Racha semanal</p>
+            <p className="mt-1 font-display text-xl sm:text-2xl text-accent">
+              {metrics.weeklyStreak.currentWeeks} sem.
+            </p>
+            <p className="mt-0.5 text-xs text-gray-300">
+              {formatStreakCaption(metrics.weeklyStreak)}
+            </p>
+          </div>
         </div>
       </section>
+
+      {/* Weight evolution SVG chart */}
+      <WeightEvolutionChart
+        checkIns={checkIns}
+        targetWeightKg={activeProfileForMetrics.targetWeightKg}
+      />
 
       {/* Main workspace: Goal Profile + Check-in entry */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

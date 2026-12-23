@@ -4,6 +4,25 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ---
 
+## [1.6.0] - 2026-12-23
+
+### Añadido
+- **Racha semanal ISO y geometría de evolución de peso (`src/lib/clientPortalHelpers.js`):**
+  - `computeWeeklyStreak(checkIns, referenceDate)`: calcula racha actual (`currentWeeks`), mejor racha histórica (`bestWeeks`), total de semanas distintas (`totalWeeks`) y estado de la semana en curso (`loggedThisWeek`, `isActive`) usando semanas ISO lunes–domingo mediante índice de día UTC para evitar desfasajes de zona horaria o cambios de año (`dic → ene`), deduplicando múltiples registros en la misma semana y manteniendo activa la racha cuando el último check-in fue en la semana calendario inmediatamente anterior.
+  - `buildWeightChartModel(checkIns, options)`: ordena cronológicamente los últimos `12` check-ins y calcula el modelo puro de coordenadas SVG (`points`, `polylinePoints`, `areaPath`, `yTicks` y `targetLine`), protegiendo casos borde (lista vacía, punto único y pesos constantes) contra divisiones por cero o `NaN`.
+  - Integración de `weeklyStreak` dentro de `computeProgressMetrics` y adición automática de `Racha semanal: N semana(s)` en `buildCheckInWhatsAppUrl` cuando la racha está activa.
+- **Gráfico SVG accesible sin dependencias (`src/components/WeightEvolutionChart.jsx`) y tarjeta de racha (`src/components/ClientPortal.jsx`):**
+  - Componente presentacional SVG nativo (`viewBox="0 0 640 220"`, `role="img"`, `<title>`, `<desc>`) con degradado bajo curva en `#F05252` (`primary-light`, contraste WCAG 2.1 AA sobre `#111111`), línea de meta discontinua en `#34D399` alineada a la izquierda para evitar colisión con la etiqueta del último peso a la derecha, etiquetas X filtradas para evitar solapes y estados vacíos/punto único.
+  - Nueva tarjeta KPI **Racha semanal** en el resumen superior de `ClientPortal.jsx` (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-5` con `col-span-2 sm:col-span-1` en móvil para evitar huecos asimétricos).
+- **Suite de pruebas (`tests/clientPortal.test.js`):** ampliada de `19` a **`24/24`** pruebas unitarias (`node --test`, `0` dependencias nuevas), cubriendo racha ISO, saltos de año, deduplicación semanal, reinicio tras semana perdida, geometría SVG, casos borde y línea de racha en WhatsApp.
+
+### Verificado
+- `npm test` (`24/24` en verde), `npm run lint` (`0` errores) y `npm run build` (`21` páginas estáticas + `41` imágenes WebP en `./dist`).
+- Aislamiento estricto de bundles tras añadir el gráfico: `0` referencias a Firebase/`ClientPortal`/`WeightEvolutionChart` en `dist/index.html` y `0` `modulepreload` anticipados en `dist/login/index.html` (el gráfico permanece encapsulado en el chunk `React.lazy` post-login).
+- Chequeo pasivo de Google Search Console (`2026-12-23`, 3 paneles en una ronda con `ego-browser 0.6.5.39`), endpoints en vivo (`/sitemap.xml` y `/robots.txt` `HTTP 200`) y Cloudflare Workers Builds (`9bcf500` en `success`).
+
+---
+
 ## [1.5.0] - 2026-12-16
 
 ### Añadido

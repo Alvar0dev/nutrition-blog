@@ -44,8 +44,8 @@ Sitio web corporativo y blog de divulgación de **Nutricional Coach (Álvaro Agu
 | **Imágenes (`astro:assets`)** | Todas las imágenes locales y remotas (`images.pexels.com`) se redimensionan y codifican a **WebP** en tiempo de compilación con `width` y `height` explícitos (CLS ≈ 0). | [`docs/PERFORMANCE_AUDIT.md`](docs/PERFORMANCE_AUDIT.md) |
 | **Tipografías locales** | `Poppins` (`400`, `600`, `700`) y `Permanent Marker` auto-hospedadas mediante `@fontsource` en `/_astro/*.woff2` (`font-display: swap`), con cero peticiones externas a Google Fonts. | [`src/styles/global.css`](src/styles/global.css) |
 | **SEO y Datos Estructurados** | `<html lang="es">`, URLs canónicas, Open Graph (`es_ES`), Twitter Cards, Schema.org JSON-LD (`HealthAndBeautyBusiness` + `Person`), `sitemap.xml` dinámico y `robots.txt`. | [`src/components/BaseHead.astro`](src/components/BaseHead.astro) |
-| **Portal Clientes (Auth + Firestore)** | Isla `AuthIsland.jsx` (`client:load`) con Auth + `ClientPortal.jsx` (`React.lazy` + Firestore Spark bajo demanda) aislada en `/login` (`noindex`), manteniendo `AuthPlaceholder.jsx` (0 KB JS) en `/contacto`. | [`src/components/AuthIsland.jsx`](src/components/AuthIsland.jsx), [`src/components/ClientPortal.jsx`](src/components/ClientPortal.jsx), [`firestore.rules`](firestore.rules) |
-| **Pruebas Unitarias** | Validación de Auth, perfil nutricional, check-ins, métricas, errores en español, aislamiento SSR (`getFirebaseAuth`/`getFirebaseDb`) y SEO canónico con `node --test` (`19/19`). | [`tests/auth.test.js`](tests/auth.test.js), [`tests/clientPortal.test.js`](tests/clientPortal.test.js), [`tests/site.test.js`](tests/site.test.js) |
+| **Portal Clientes (Auth + Firestore)** | Isla `AuthIsland.jsx` (`client:load`) con Auth + `ClientPortal.jsx` y `WeightEvolutionChart.jsx` (`React.lazy` + gráfico SVG sin dependencias + racha semanal ISO + Firestore Spark bajo demanda) aislada en `/login` (`noindex`), manteniendo `AuthPlaceholder.jsx` (0 KB JS) en `/contacto`. | [`src/components/AuthIsland.jsx`](src/components/AuthIsland.jsx), [`src/components/ClientPortal.jsx`](src/components/ClientPortal.jsx), [`src/components/WeightEvolutionChart.jsx`](src/components/WeightEvolutionChart.jsx), [`firestore.rules`](firestore.rules) |
+| **Pruebas Unitarias** | Validación de Auth, perfil nutricional, check-ins, métricas, racha ISO, geometría SVG, errores en español, aislamiento SSR (`getFirebaseAuth`/`getFirebaseDb`) y SEO canónico con `node --test` (`24/24`). | [`tests/auth.test.js`](tests/auth.test.js), [`tests/clientPortal.test.js`](tests/clientPortal.test.js), [`tests/site.test.js`](tests/site.test.js) |
 | **Caché CDN y Despliegue** | Despliegue estático puro en **Cloudflare Workers Static Assets** (`cloudflare.config.ts` con `drop-trailing-slash` y `404-page`, `cf deploy ./dist`) y CI/CD automático con **Cloudflare Workers Builds** en `main` y previews, reglas `public/_headers` (`/*` + `! Cache-Control`), `.node-version` (`22.23.4`) y `vercel.json` como alternativa portable. | [`cloudflare.config.ts`](cloudflare.config.ts), `public/_headers`, `vercel.json`, `.node-version` |
 | **Control de Calidad (QA)** | Auditoría técnica y visual sobre las 21 rutas estáticas (escritorio `1280×800` y móvil `375×812`), corrección de proporciones del logo, navegación fluida y WCAG 2.1 AA. | [`docs/QA_AUDIT.md`](docs/QA_AUDIT.md) |
 
@@ -86,7 +86,7 @@ nutrition-blog/
     │   └── blog/                    # 9 artículos de divulgación nutricional en Markdown
     ├── lib/
     │   ├── authHelpers.js           # Validación de login/registro/reset y errores Firebase en español
-    │   ├── clientPortalHelpers.js   # Validación, métricas (IMC/delta), errores Firestore y WhatsApp
+    │   ├── clientPortalHelpers.js   # Validación, métricas (IMC/delta/racha ISO), modelo SVG, errores y WhatsApp
     │   ├── clientPortalService.js   # Persistencia Firestore Spark acotada a clients/{uid}
     │   ├── firebase.js              # Inicialización segura browser-only de Auth y Firestore lazy
     │   ├── posts.js                 # Fuente única de verdad (filtrado, ordenación y tiempo de lectura)
@@ -98,7 +98,8 @@ nutrition-blog/
     │   ├── Navbar.jsx               # Isla React (client:visible) con menú móvil accesible
     │   ├── ContactForm.jsx          # Isla React (client:load) con envío por WhatsApp y Email
     │   ├── AuthIsland.jsx           # Isla React (client:load) con Auth + carga diferida del portal
-    │   ├── ClientPortal.jsx         # Panel privado diferido (objetivos, check-ins y WhatsApp)
+    │   ├── ClientPortal.jsx         # Panel privado diferido (objetivos, racha, evolución, check-ins y WhatsApp)
+    │   ├── WeightEvolutionChart.jsx # Gráfico SVG accesible sin dependencias de evolución de peso y meta
     │   └── AuthPlaceholder.jsx      # Marcador estático (0 JS) en /contacto
     ├── layouts/
     │   └── Layout.astro             # Layout maestro con <html lang="es"> y skip-to-content
