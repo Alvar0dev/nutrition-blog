@@ -19,7 +19,9 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 ### Verificado
 - `npm test` (`24/24` en verde), `npm run lint` (`0` errores) y `npm run build` (`21` páginas estáticas + `41` imágenes WebP en `./dist`).
 - Aislamiento estricto de bundles tras añadir el gráfico: `0` referencias a Firebase/`ClientPortal`/`WeightEvolutionChart` en `dist/index.html` y `0` `modulepreload` anticipados en `dist/login/index.html` (el gráfico permanece encapsulado en el chunk `React.lazy` post-login).
-- Chequeo pasivo de Google Search Console (`2026-12-23`, 3 paneles en una ronda con `ego-browser 0.6.5.39`), endpoints en vivo (`/sitemap.xml` y `/robots.txt` `HTTP 200`) y Cloudflare Workers Builds (`9bcf500` en `success`).
+- Despliegue automático en **Cloudflare Workers Builds** sobre `8510e8e` completado en `build_outcome: success` (`0` referencias a Firebase/portal en `/` y `0` preload anticipado en `/login`, re-confirmado en vivo el `2026-12-29`).
+- Verificación interactiva en vivo (`2026-12-28`, `ego-browser`) sobre `https://nutrition-blog.adevdam.workers.dev/login` en escritorio (`1280×800`) y móvil (`375×812`, `overflowHorizontal: false`): carga diferida post-login de `ClientPortal` y Firestore, estado 1 punto, deduplicación en misma semana, racha ISO de `2 sem.` entre semanas consecutivas, gráfico SVG sin solapes entre etiqueta `Meta` y peso actual, línea `Racha semanal:` en el enlace de **WhatsApp**, persistencia tras recarga en Cloud Firestore, limpieza posterior (`0` check-ins residuales) y `0` errores de consola o peticiones HTTP fallidas.
+- Chequeos pasivos de Google Search Console (`2026-12-23` y `2026-12-29`, 3 paneles en una ronda con `ego-browser`) y endpoints en vivo (`/sitemap.xml` y `/robots.txt` `HTTP 200`, `CF-Cache-Status: HIT`).
 
 ---
 
