@@ -19,9 +19,10 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 ### Verificado
 - `npm test` (`24/24` en verde), `npm run lint` (`0` errores) y `npm run build` (`21` páginas estáticas + `41` imágenes WebP en `./dist`).
 - Aislamiento estricto de bundles tras añadir el gráfico: `0` referencias a Firebase/`ClientPortal`/`WeightEvolutionChart` en `dist/index.html` y `0` `modulepreload` anticipados en `dist/login/index.html` (el gráfico permanece encapsulado en el chunk `React.lazy` post-login).
-- Despliegue automático en **Cloudflare Workers Builds** sobre `8510e8e` completado en `build_outcome: success` (`0` referencias a Firebase/portal en `/` y `0` preload anticipado en `/login`, re-confirmado en vivo el `2026-12-29`).
+- Despliegue automático en **Cloudflare Workers Builds** sobre `8510e8e` y `24e2003` completado en `build_outcome: success` (`0` referencias a Firebase/portal en `/` y `0` preload anticipado en `/login`, re-confirmados en vivo el `2026-12-29` y `2026-12-30`).
 - Verificación interactiva en vivo (`2026-12-28`, `ego-browser`) sobre `https://nutrition-blog.adevdam.workers.dev/login` en escritorio (`1280×800`) y móvil (`375×812`, `overflowHorizontal: false`): carga diferida post-login de `ClientPortal` y Firestore, estado 1 punto, deduplicación en misma semana, racha ISO de `2 sem.` entre semanas consecutivas, gráfico SVG sin solapes entre etiqueta `Meta` y peso actual, línea `Racha semanal:` en el enlace de **WhatsApp**, persistencia tras recarga en Cloud Firestore, limpieza posterior (`0` check-ins residuales) y `0` errores de consola o peticiones HTTP fallidas.
-- Chequeos pasivos de Google Search Console (`2026-12-23` y `2026-12-29`, 3 paneles en una ronda con `ego-browser`) y endpoints en vivo (`/sitemap.xml` y `/robots.txt` `HTTP 200`, `CF-Cache-Status: HIT`).
+- Chequeos pasivos de Google Search Console (`2026-12-23`, `2026-12-29` y `2026-12-30`, 3 paneles en una ronda con `ego-browser`) y endpoints en vivo (`/sitemap.xml` `19` `<loc>` y `/robots.txt` `HTTP 200`).
+- Re-check en producción real con **Lighthouse CLI `13.9.1`** (`2026-12-30`) tras desplegar `v1.6.0`: **100/100/100/100** (`TBT 0 ms`, `canonical: 1`, `robots-txt: 1`, `0` peticiones Firebase) en `/` móvil (`FCP 0.9 s`, `LCP 1.5 s`, `CLS 0.017`, `SI 0.9 s`, `TTFB 30 ms`, `17` req `226.2 KB`), `/` escritorio (`FCP 0.3 s`, `LCP 0.3 s`, `CLS 0.015`, `SI 0.3 s`, `TTFB 40 ms`, `17` req `226.1 KB`) y `/blog/la-importancia-del-desayuno` móvil (`FCP 0.9 s`, `LCP 1.5 s`, `CLS 0`, `SI 1.0 s`, `TTFB 290 ms`, `12` req `186.1 KB`).
 
 ---
 

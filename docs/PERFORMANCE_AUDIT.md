@@ -1,10 +1,10 @@
 # Auditoría de Rendimiento y Core Web Vitals
 
-Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)**, la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`), la alineación SEO canónica a coste `0 €/mes` (`v1.4.2`) y la re-verificación tras incorporar el portal diferido en `/login` (`v1.5.0`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
+Este documento recoge las métricas comparativas antes y después de la migración arquitectónica a **Astro 7**, el pulido de postproducción (`v1.2.2`), el despliegue en **producción real sobre Cloudflare Workers Static Assets (`v1.4.0`)**, la resolución integral de contraste WCAG 2.1 AA (`v1.4.1`), la alineación SEO canónica a coste `0 €/mes` (`v1.4.2`) y las re-verificaciones tras incorporar el portal diferido en `/login` (`v1.5.0`) y su gráfico SVG + racha semanal ISO (`v1.6.0`), incluyendo la auditoría de cabeceras HTTP edge, el desglose de compresión de activos, las dificultades detectadas durante el perfilado y los resultados de **Lighthouse** verificados en vivo.
 
 ---
 
-## 1. Resultados de Lighthouse en Producción Real (`v1.4.1` — `v1.5.0`)
+## 1. Resultados de Lighthouse en Producción Real (`v1.4.1` — `v1.6.0`)
 
 ### 1.1. Línea base completa de 7 rutas (`v1.4.1`, 2026-12-02) sobre Cloudflare Global Edge (`https://nutrition-blog.adevdam.workers.dev`)
 
@@ -38,6 +38,16 @@ Ejecución secuencial en vivo con **Lighthouse CLI `13.9.0`** (Chrome Headless) 
 | `/` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.4 s` | `0 ms` | `0` | `1.0 s` | `220 ms` | `17` req (`225.9 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
 | `/` (Escritorio) | **100** | **100** | **100** | **100** | `0.3 s` | `0.3 s` | `0 ms` | `0.015` | `0.3 s` | `60 ms` | `17` req (`226.0 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
 | `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.5 s` | `0 ms` | `0.005` | `1.0 s` | `270 ms` | `12` req (`186.0 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
+
+### 1.1d. Re-verificación tras despliegue del Portal Privado `v1.6.0` (2026-12-30)
+
+Ejecución secuencial en vivo con **Lighthouse CLI `13.9.1`** (Chrome Headless) sobre `https://nutrition-blog.adevdam.workers.dev` tras el despliegue de `v1.6.0` (`8510e8e` + cierre documental `24e2003`), confirmando que el gráfico SVG nativo y la racha semanal ISO en `ClientPortal.jsx` mantienen **100/100** en las cuatro categorías y `0` peticiones a Firebase/Firestore en las rutas públicas:
+
+| Ruta (Factor de forma) | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | Speed Index | TTFB | Red / Firebase |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `/` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.5 s` | `0 ms` | `0.017` | `0.9 s` | `30 ms` | `17` req (`226.2 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
+| `/` (Escritorio) | **100** | **100** | **100** | **100** | `0.3 s` | `0.3 s` | `0 ms` | `0.015` | `0.3 s` | `40 ms` | `17` req (`226.1 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
+| `/blog/la-importancia-del-desayuno` (Móvil) | **100** | **100** | **100** | **100** | `0.9 s` | `1.5 s` | `0 ms` | `0` | `1.0 s` | `290 ms` | `12` req (`186.1 KB`), `0` Firebase, `canonical: 1`, `robots-txt: 1` |
 
 ### 1.2. Verificación de Cabeceras HTTP y Caché Edge en Producción (`curl -sSI`)
 
@@ -119,3 +129,6 @@ Al declarar `image: { domains: ['images.pexels.com'] }` en `astro.config.mjs`, A
 9. **Interpretación de insights informativos frente a sobreingeniería (`v1.5.0`, `2026-12-18`):**
    - *Hallazgo:* En `/` (móvil/escritorio) y `/blog/la-importancia-del-desayuno` (móvil), Lighthouse `13.9.0` marcó avisos menores no penalizantes sobre CSS estático de diseño (`100–150 ms` de bloqueo teórico en red simulada) y `~22 KiB` de JS React no ejecutado inicialmente por `Navbar` (`client:visible`), junto con `10–47 KiB` estimados en entrega de imágenes y `0` peticiones a Firebase/Firestore.
    - *Decisión:* Con `FCP 0.3–0.9 s`, `LCP 0.3–1.5 s`, `TBT 0 ms`, `CLS 0–0.015` y **100/100** en las cuatro categorías, se decidió **no** inlinear CSS crítico manual ni eliminar la hidratación accesible de `Navbar.jsx` (`aria-expanded` / `Escape` / menú móvil), evitando complejidad de build sin ganancia real para el usuario.
+10. **Actualización a Lighthouse `13.9.1`, categoría `agentic-browsing` e invocación fiable en Windows (`v1.6.0`, `2026-12-30`):**
+   - *Dificultad:* Al actualizar automáticamente `lighthouse` a `13.9.1`, la herramienta incorporó una quinta categoría (`agentic-browsing`) cuando no se filtran categorías, y en Windows Node moderno la invocación directa de `npx.cmd` mediante `execFileSync` sin shell falla (`EINVAL`) o queda expuesta a problemas de comillas si `--chrome-flags` contiene espacios internos.
+   - *Solución:* Se acotó explícitamente `--only-categories=performance,accessibility,best-practices,seo`, se usó `--chrome-flags=--headless=new` sin espacios internos junto con `CHROME_PATH` apuntando a Chrome x86 y ejecución secuencial con `shell: true` sobre archivos JSON en scratch, confirmando `100/100/100/100`, `TBT = 0 ms` y los mismos insights menores no penalizantes (`render-blocking-insight` `100–120 ms`, `unused-javascript` `22 KiB` y `image-delivery-insight` `10–47 KiB`) sin tocar el pipeline estándar de Astro.

@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado, implementado y desplegado en producción (`v1.6.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-29
+- **Última revisión:** 2026-12-30
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -238,7 +238,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 - **Solución y decisión arquitectónica:**
   1. **Dominio puro y verificable sin jsdom (`src/lib/clientPortalHelpers.js`):** se implementaron `computeWeeklyStreak()` (índice de lunes ISO en UTC, deduplicación semanal y ventana de continuidad de 1 semana) y `buildWeightChartModel()` (orden cronológico de hasta `12` check-ins, margen vertical mínimo para evitar división por cero y línea de meta opcional), ampliando `tests/clientPortal.test.js` hasta **`24/24`** pruebas nativas en `node --test` (`RED -> GREEN`).
   2. **SVG nativo accesible encapsulado en el chunk `React.lazy` (`src/components/WeightEvolutionChart.jsx`):** renderizado en `<svg viewBox="0 0 640 220" role="img">` con `<title>`, `<desc>`, contraste WCAG 2.1 AA (`#F05252` + `#34D399` sobre `#111111`) y separación horizontal de etiquetas (`Meta` alineada al inicio y último peso al final). Al importarse únicamente desde `ClientPortal.jsx`, se preservó `0` referencias en `dist/index.html`, `0` `modulepreload` en `dist/login/index.html`, `0` dependencias nuevas y `0` cambios en `firestore.rules`.
-  3. **Verificación empírica en producción y protocolo de QA no destructivo (`2026-12-28` → `2026-12-29`):** desplegado vía Workers Builds (`8510e8e` en `success`) y validado end-to-end sobre `workers.dev/login` en escritorio (`1280×800`) y móvil (`375×812`, `overflowHorizontal: false`): carga diferida solo post-autenticación, 1 punto, deduplicación semanal, racha ISO de `2 sem.` entre semanas consecutivas, cero solapamiento de etiquetas SVG, persistencia en Cloud Firestore tras recarga, restauración limpia del estado inicial (`0` registros residuales) y `0` errores de consola. Para aislar el QA real de efectos externos del entorno se contrastó el CSS compilado en producción (`#F05252`) frente a alteraciones visuales de *Dark Reader*, se controlaron fechas pasadas mediante el *setter* nativo de `HTMLInputElement` y se fijó `timeout: 45000` en las rondas pasivas de Search Console.
+  3. **Verificación empírica en producción y protocolo de QA no destructivo (`2026-12-28` → `2026-12-30`):** desplegado vía Workers Builds (`8510e8e` y `24e2003` en `success`) y validado end-to-end sobre `workers.dev/login` en escritorio (`1280×800`) y móvil (`375×812`, `overflowHorizontal: false`): carga diferida solo post-autenticación, 1 punto, deduplicación semanal, racha ISO de `2 sem.` entre semanas consecutivas, cero solapamiento de etiquetas SVG, persistencia en Cloud Firestore tras recarga, restauración limpia del estado inicial (`0` registros residuales) y `0` errores de consola. Para aislar el QA real de efectos externos del entorno se contrastó el CSS compilado en producción (`#F05252`) frente a alteraciones visuales de *Dark Reader*, se controlaron fechas pasadas mediante el *setter* nativo de `HTMLInputElement` y se fijó `timeout: 45000` en las rondas pasivas de Search Console. El `2026-12-30`, el re-check secuencial con **Lighthouse CLI `13.9.1`** confirmó **100/100/100/100** y `TBT = 0 ms` en rutas públicas (`0` Firebase), ratificando la decisión de no sobreingenierizar CSS crítico ni la hidratación de `Navbar.jsx`; asimismo quedó documentado en [`docs/POST_PRODUCTION_ROADMAP.md`](POST_PRODUCTION_ROADMAP.md) (`§2.17`) el prerrequisito de separar `create` y `update` en `firestore.rules` (inmutabilidad de `createdAt`/`createdAtMs`) antes de implementar la edición de check-ins en `v1.7.0`.
 
 ---
 
@@ -246,19 +246,19 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.6.0`, build `8510e8e`) |
-| **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (re-check `v1.5.0` el `2026-12-18` en `/` móvil [`0.9 s` / `1.4 s` / `0 ms` / `0`], `/` escritorio [`0.3 s` / `0.3 s` / `0 ms` / `0.015`] y `/blog/la-importancia-del-desayuno` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0.005`], más `v1.4.1` en `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto`) | Verificado `100/100` |
-| **TTFB Edge (Cloudflare)** | `40 ms – 310 ms` (`60 ms` en `/` escritorio y `220 ms` en `/` móvil el `2026-12-18`; `270 ms` en `/blog/la-importancia-del-desayuno`) | Óptimo |
-| **First Contentful Paint (FCP)** | `0.3 s` en escritorio (`0.2 s` en `v1.4.1`) / `0.9 s` en móvil (`v1.5.0`) | Excelente |
-| **Largest Contentful Paint (LCP)** | `0.3 s` (escritorio) / `1.4 s – 1.5 s` (móvil `v1.5.0`) | Excelente |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.6.0`, builds `8510e8e` / `24e2003`) |
+| **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (re-check `v1.6.0` con Lighthouse `13.9.1` el `2026-12-30` en `/` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0.017`], `/` escritorio [`0.3 s` / `0.3 s` / `0 ms` / `0.015`] y `/blog/la-importancia-del-desayuno` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0`], más `v1.4.1` en `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto`) | Verificado `100/100` |
+| **TTFB Edge (Cloudflare)** | `30 ms – 310 ms` (`40 ms` en `/` escritorio, `30 ms` en `/` móvil y `290 ms` en `/blog/la-importancia-del-desayuno` el `2026-12-30`) | Óptimo |
+| **First Contentful Paint (FCP)** | `0.3 s` en escritorio (`0.2 s` en `v1.4.1`) / `0.9 s` en móvil (`v1.6.0`) | Excelente |
+| **Largest Contentful Paint (LCP)** | `0.3 s` (escritorio) / `1.5 s` (móvil `v1.6.0`) | Excelente |
 | **Total Blocking Time (TBT)** | `0 ms` en todas las rutas (móvil y escritorio) | Sin bloqueo |
-| **Cumulative Layout Shift (CLS)** | `0 – 0.015` (`v1.5.0`) | Sin saltos visuales |
+| **Cumulative Layout Shift (CLS)** | `0 – 0.017` (`v1.6.0`) | Sin saltos visuales |
 | **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
 | **Aislamiento Firebase SDK y Portal** | **0 KB** en 20 rutas públicas/404; en `/login` (`noindex`), `ClientPortal.jsx`, `WeightEvolutionChart.jsx` (`React.lazy`) y `firebase/firestore` se descargan únicamente tras autenticarse (sin `modulepreload` en `dist/login/index.html`) + reglas por UID validadas con CRUD en vivo y 4 pruebas negativas | Aislado y verificado |
 | **Pruebas unitarias (`npm test`)** | **24/24** (`node --test`: `7` de Auth + `13` de Portal Cliente/racha ISO/SVG/SSR Firestore + `4` de origen/canonical/verificación, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`, `0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml`, *Indexación* y *Estadísticas de rastreo* en espera orgánica re-confirmada el `2026-12-29`) | Rastreable y verificado |
-| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build `8510e8e` en `success`, `0 €/mes`) | Activo |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml`, *Indexación* y *Estadísticas de rastreo* en espera orgánica re-confirmada el `2026-12-30`) | Rastreable y verificado |
+| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build `24e2003` en `success`, `0 €/mes`) | Activo |
 
