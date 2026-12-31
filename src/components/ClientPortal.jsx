@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_CLIENT_PROFILE,
   GOAL_OPTIONS,
   buildCheckInWhatsAppUrl,
+  buildCheckInsCsv,
   computeProgressMetrics,
   getFirestoreErrorMessage,
   getTodayIsoDate,
@@ -16,6 +17,7 @@ import {
   deleteClientCheckIn,
   loadClientPortalData,
   saveClientProfile,
+  updateClientCheckIn,
 } from '../lib/clientPortalService.js';
 import WeightEvolutionChart from './WeightEvolutionChart.jsx';
 
@@ -76,9 +78,13 @@ export default function ClientPortal({ user }) {
 
   const [checkIns, setCheckIns] = useState([]);
   const [checkInForm, setCheckInForm] = useState(createInitialCheckInForm);
+  const [editingCheckInId, setEditingCheckInId] = useState('');
   const [isSavingCheckIn, setIsSavingCheckIn] = useState(false);
   const [checkInFeedback, setCheckInFeedback] = useState(null);
   const [deletingCheckInId, setDeletingCheckInId] = useState('');
+  const checkInFormRef = useRef(null);
+
+  const isEditingCheckIn = Boolean(editingCheckInId);
 
   useEffect(() => {
     let active = true;
@@ -189,7 +195,28 @@ export default function ClientPortal({ user }) {
     }
   };
 
-  const handleAddCheckIn = async (event) => {
+  const handleStartEditCheckIn = (item) => {
+    setEditingCheckInId(item.id);
+    setCheckInForm({
+      date: item.date || getTodayIsoDate(),
+      weightKg:
+        item.weightKg !== undefined && item.weightKg !== null ? String(item.weightKg) : '',
+      adherence:
+        item.adherence !== undefined && item.adherence !== null ? String(item.adherence) : '8',
+      energy: item.energy !== undefined && item.energy !== null ? String(item.energy) : '4',
+      notes: item.notes || '',
+    });
+    setCheckInFeedback(null);
+    checkInFormRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const handleCancelEditCheckIn = () => {
+    setEditingCheckInId('');
+    setCheckInForm(createInitialCheckInForm());
+    setCheckInFeedback(null);
+  };
+
+  const handleSubmitCheckIn = async (event) => {
     event.preventDefault();
     setCheckInFeedback(null);
 
@@ -201,20 +228,36 @@ export default function ClientPortal({ user }) {
 
     setIsSavingCheckIn(true);
     try {
-      const created = await addClientCheckIn(user.uid, validation.value);
-      setCheckIns((prev) => sortCheckInsDesc([created, ...prev]));
-      setCheckInForm({
-        date: getTodayIsoDate(),
-        weightKg: '',
-        adherence: String(validation.value.adherence),
-        energy: String(validation.value.energy),
-        notes: '',
-      });
-      setLoadWarning('');
-      setCheckInFeedback({
-        type: 'success',
-        message: 'Check-in registrado y añadido a tu evolución.',
-      });
+      if (editingCheckInId) {
+        const updated = await updateClientCheckIn(user.uid, editingCheckInId, validation.value);
+        setCheckIns((prev) =>
+          sortCheckInsDesc(
+            prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+          )
+        );
+        setEditingCheckInId('');
+        setCheckInForm(createInitialCheckInForm());
+        setLoadWarning('');
+        setCheckInFeedback({
+          type: 'success',
+          message: 'Check-in actualizado correctamente en tu evolución.',
+        });
+      } else {
+        const created = await addClientCheckIn(user.uid, validation.value);
+        setCheckIns((prev) => sortCheckInsDesc([created, ...prev]));
+        setCheckInForm({
+          date: getTodayIsoDate(),
+          weightKg: '',
+          adherence: String(validation.value.adherence),
+          energy: String(validation.value.energy),
+          notes: '',
+        });
+        setLoadWarning('');
+        setCheckInFeedback({
+          type: 'success',
+          message: 'Check-in registrado y añadido a tu evolución.',
+        });
+      }
     } catch (error) {
       const message = getFirestoreErrorMessage(error);
       if (isFirestoreSetupOrOfflineError(error)) {
@@ -233,6 +276,10 @@ export default function ClientPortal({ user }) {
     try {
       await deleteClientCheckIn(user.uid, checkInId);
       setCheckIns((prev) => prev.filter((item) => item.id !== checkInId));
+      if (editingCheckInId === checkInId) {
+        setEditingCheckInId('');
+        setCheckInForm(createInitialCheckInForm());
+      }
     } catch (error) {
       setCheckInFeedback({
         type: 'error',
@@ -241,6 +288,22 @@ export default function ClientPortal({ user }) {
     } finally {
       setDeletingCheckInId('');
     }
+  };
+
+  const handleExportCsv = () => {
+    if (checkIns.length === 0 || typeof window === 'undefined') {
+      return;
+    }
+    const csvContent = buildCheckInsCsv(checkIns);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = `checkins-nutricional-coach-${getTodayIsoDate()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
   };
 
   return (
@@ -428,14 +491,21 @@ export default function ClientPortal({ user }) {
         </form>
 
         <form
-          onSubmit={handleAddCheckIn}
+          ref={checkInFormRef}
+          onSubmit={handleSubmitCheckIn}
           noValidate
-          className="rounded-xl border border-silver/25 bg-accent/5 p-5 space-y-4"
+          className={`rounded-xl border bg-accent/5 p-5 space-y-4 ${
+            isEditingCheckIn ? 'border-primary-light/70' : 'border-silver/25'
+          }`}
         >
           <div>
-            <h3 className="font-display text-lg text-silver">NUEVO CHECK-IN SEMANAL</h3>
+            <h3 className="font-display text-lg text-silver">
+              {isEditingCheckIn ? 'EDITAR CHECK-IN SEMANAL' : 'NUEVO CHECK-IN SEMANAL'}
+            </h3>
             <p className="text-xs text-gray-300 mt-0.5">
-              Registra tu seguimiento en tu ficha privada o compártelo por WhatsApp.
+              {isEditingCheckIn
+                ? 'Modifica el registro seleccionado y guarda los cambios en tu historial.'
+                : 'Registra tu seguimiento en tu ficha privada o compártelo por WhatsApp.'}
             </p>
           </div>
 
@@ -537,14 +607,31 @@ export default function ClientPortal({ user }) {
             </p>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
             <button
               type="submit"
               disabled={isSavingCheckIn}
               className="flex-1 bg-primary text-accent py-2.5 px-4 rounded-lg font-display text-sm hover:bg-opacity-90 transition-colors disabled:opacity-50"
             >
-              {isSavingCheckIn ? 'GUARDANDO...' : 'GUARDAR CHECK-IN'}
+              {isSavingCheckIn
+                ? isEditingCheckIn
+                  ? 'ACTUALIZANDO...'
+                  : 'GUARDANDO...'
+                : isEditingCheckIn
+                  ? 'ACTUALIZAR CHECK-IN'
+                  : 'GUARDAR CHECK-IN'}
             </button>
+
+            {isEditingCheckIn && (
+              <button
+                type="button"
+                onClick={handleCancelEditCheckIn}
+                disabled={isSavingCheckIn}
+                className="flex-1 border border-silver/50 text-accent py-2.5 px-4 rounded-lg font-display text-sm hover:border-silver hover:bg-accent/10 transition-colors disabled:opacity-50"
+              >
+                CANCELAR EDICIÓN
+              </button>
+            )}
 
             <a
               href={whatsAppUrl}
@@ -560,13 +647,22 @@ export default function ClientPortal({ user }) {
 
       {/* Check-in history */}
       <section aria-label="Historial de check-ins" className="rounded-xl border border-silver/25 bg-accent/5 p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-lg text-silver">HISTORIAL RECIENTE</h3>
             <p className="text-xs text-gray-300 mt-0.5">
-              Solo tú puedes ver, registrar o borrar tus revisiones guardadas.
+              Solo tú puedes ver, editar, exportar o borrar tus revisiones guardadas.
             </p>
           </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={isLoadingData || checkIns.length === 0}
+            className="self-start sm:self-center border border-silver/50 text-accent py-2 px-3.5 rounded-lg font-display text-xs tracking-wide hover:border-silver hover:bg-accent/10 transition-colors disabled:opacity-40"
+          >
+            EXPORTAR CSV
+          </button>
         </div>
 
         {isLoadingData ? (
@@ -592,19 +688,34 @@ export default function ClientPortal({ user }) {
                     <span className="text-xs text-gray-300">
                       Adherencia {item.adherence}/10 · Energía {item.energy}/5
                     </span>
+                    {editingCheckInId === item.id && (
+                      <span className="text-xs font-medium text-primary-light">Editando</span>
+                    )}
                   </div>
                   {item.notes && <p className="text-xs text-gray-300">{item.notes}</p>}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDeleteCheckIn(item.id)}
-                  disabled={deletingCheckInId === item.id}
-                  aria-label={`Eliminar check-in del ${item.date}`}
-                  className="self-start sm:self-center text-xs font-medium text-primary-light hover:underline disabled:opacity-50"
-                >
-                  {deletingCheckInId === item.id ? 'Eliminando...' : 'Eliminar'}
-                </button>
+                <div className="flex items-center gap-4 self-start sm:self-center">
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditCheckIn(item)}
+                    disabled={isSavingCheckIn || deletingCheckInId === item.id}
+                    aria-label={`Editar check-in del ${item.date}`}
+                    className="text-xs font-medium text-silver hover:text-accent hover:underline disabled:opacity-50"
+                  >
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCheckIn(item.id)}
+                    disabled={deletingCheckInId === item.id}
+                    aria-label={`Eliminar check-in del ${item.date}`}
+                    className="text-xs font-medium text-primary-light hover:underline disabled:opacity-50"
+                  >
+                    {deletingCheckInId === item.id ? 'Eliminando...' : 'Eliminar'}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
