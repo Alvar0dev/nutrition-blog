@@ -141,6 +141,7 @@ Para que los clientes guarden y consulten su perfil nutricional (`clients/{uid}`
 3. En la pestaña **Reglas** (*Rules*), aplica el contenido de [`firestore.rules`](../firestore.rules) de este repositorio (o despliégalo con Firebase CLI: `firebase deploy --only firestore:rules`), verificando que las reglas exigen:
    - Autenticación obligatoria y coincidencia estricta de propietario (`request.auth != null && request.auth.uid == userId`).
    - Validación de tipos, longitudes máximas y rangos (`targetWeightKg` y `weightKg` entre `30` y `300`, `heightCm` entre `100` y `250`, `adherence` entero `1..10`, `energy` entero `1..5`, fechas `AAAA-MM-DD`).
+   - Reglas separadas de `create` y `update` en `checkins/{checkinId}` exigiendo inmutabilidad de `createdAt`/`createdAtMs` y marca temporal de servidor (`updatedAt == request.time`) al editar un registro existente (recuerda volver a pulsar **Publicar** cada vez que modifiques `firestore.rules`).
    - Denegación explícita para cualquier otra colección (`match /{document=**}`).
 4. Pulsa **Publicar**. Desde ese momento, el panel `/login` sincroniza perfiles y check-ins al instante en Firestore sin necesidad de recompilar el sitio estático.
    *(Nota de degradación elegante: si Firestore aún no está inicializado en consola o el usuario pierde conexión temporalmente, `ClientPortal.jsx` conserva los datos escritos en pantalla, muestra un aviso contextual en español y permite enviar el check-in completo por WhatsApp con un solo clic).*
@@ -178,5 +179,5 @@ Para que los clientes guarden y consulten su perfil nutricional (`clients/{uid}`
 - [ ] Proveedores **Correo electrónico / Contraseña** y **Google** habilitados en *Sign-in method*.
 - [ ] **Cloud Firestore** creado en Spark y reglas [`firestore.rules`](../firestore.rules) publicadas.
 - [ ] Archivo `.env` creado en local a partir de `.env.example` (sin modificar `.gitignore`).
-- [ ] Registro, recuperación de contraseña, check-ins y cierre de sesión verificados en `/login`.
+- [ ] Registro, recuperación de contraseña, creación/edición/exportación CSV de check-ins y cierre de sesión verificados en `/login`.
 - [ ] Variables `PUBLIC_FIREBASE_*` y dominio autorizados contemplados para el despliegue en producción.

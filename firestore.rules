@@ -36,17 +36,8 @@ service cloud.firestore {
         (!('updatedAt' in data) || data.updatedAt == request.time);
     }
 
-    function isValidCheckIn(data) {
-      return data.keys().hasOnly([
-          'date',
-          'weightKg',
-          'adherence',
-          'energy',
-          'notes',
-          'createdAt',
-          'createdAtMs'
-        ]) &&
-        data.date is string &&
+    function hasValidCheckInCoreFields(data) {
+      return data.date is string &&
         data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
         (data.weightKg is int || data.weightKg is float) &&
         data.weightKg >= 30 &&
@@ -58,9 +49,41 @@ service cloud.firestore {
         data.energy >= 1 &&
         data.energy <= 5 &&
         data.notes is string &&
-        data.notes.size() <= 400 &&
+        data.notes.size() <= 400;
+    }
+
+    function isValidCheckInCreate(data) {
+      return data.keys().hasOnly([
+          'date',
+          'weightKg',
+          'adherence',
+          'energy',
+          'notes',
+          'createdAt',
+          'createdAtMs'
+        ]) &&
+        hasValidCheckInCoreFields(data) &&
         (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs > 0)) &&
         (!('createdAt' in data) || data.createdAt == request.time);
+    }
+
+    function isValidCheckInUpdate(newData, oldData) {
+      return newData.keys().hasOnly([
+          'date',
+          'weightKg',
+          'adherence',
+          'energy',
+          'notes',
+          'createdAt',
+          'createdAtMs',
+          'updatedAt'
+        ]) &&
+        hasValidCheckInCoreFields(newData) &&
+        ((!('createdAtMs' in oldData) && !('createdAtMs' in newData)) ||
+          ('createdAtMs' in oldData && 'createdAtMs' in newData && newData.createdAtMs == oldData.createdAtMs)) &&
+        ((!('createdAt' in oldData) && !('createdAt' in newData)) ||
+          ('createdAt' in oldData && 'createdAt' in newData && newData.createdAt == oldData.createdAt)) &&
+        (!('updatedAt' in newData) || newData.updatedAt == request.time);
     }
 
     match /clients/{userId} {
@@ -70,7 +93,8 @@ service cloud.firestore {
 
       match /checkins/{checkinId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidCheckIn(request.resource.data);
+        allow create: if isOwner(userId) && isValidCheckInCreate(request.resource.data);
+        allow update: if isOwner(userId) && isValidCheckInUpdate(request.resource.data, resource.data);
         allow delete: if isOwner(userId);
       }
     }
