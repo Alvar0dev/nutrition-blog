@@ -12,7 +12,14 @@ import {
   computeProgressMetrics,
   getFirestoreErrorMessage,
   buildCheckInWhatsAppUrl,
+  escapeCsvCell,
+  buildCheckInsCsv,
 } from '../src/lib/clientPortalHelpers.js';
+import {
+  addClientCheckIn,
+  updateClientCheckIn,
+  deleteClientCheckIn,
+} from '../src/lib/clientPortalService.js';
 import { getFirebaseDb } from '../src/lib/firebase.js';
 
 test('validateProfileInput accepts valid goal, optional metrics, and normalizes decimal comma', () => {
@@ -307,4 +314,120 @@ test('computeProgressMetrics includes weeklyStreak and WhatsApp summary reports 
 test('getFirebaseDb returns null during Node SSR execution', async () => {
   assert.equal(typeof window, 'undefined');
   assert.equal(await getFirebaseDb(), null);
+});
+
+test('escapeCsvCell applies RFC 4180 quoting and neutralizes CSV/formula injection payloads', () => {
+  assert.equal(escapeCsvCell(''), '');
+  assert.equal(escapeCsvCell(null), '');
+  assert.equal(escapeCsvCell(74.5), '74.5');
+  assert.equal(escapeCsvCell('Bien, con energía'), '"Bien, con energía"');
+  assert.equal(escapeCsvCell('Nota "especial"\nLínea 2'), '"Nota ""especial""\nLínea 2"');
+
+  // Formula-injection neutralization (raw and leading-whitespace trimmed)
+  assert.equal(escapeCsvCell('=CMD("calc")'), '"\'=CMD(""calc"")"');
+  assert.equal(escapeCsvCell('  +1+1'), "'  +1+1");
+  assert.equal(escapeCsvCell('-2+3,5'), '"\'-2+3,5"');
+  assert.equal(escapeCsvCell('@SUM(A1:A2)'), "'@SUM(A1:A2)");
+  assert.equal(escapeCsvCell('\tpayload'), "'\tpayload");
+  assert.equal(escapeCsvCell('\rpayload'), '"\'\rpayload"');
+});
+
+test('buildCheckInsCsv prepends UTF-8 BOM, formats sorted check-ins with CRLF, and handles empty list', () => {
+  const emptyCsv = buildCheckInsCsv([]);
+  assert.equal(emptyCsv, '\uFEFFFecha,Peso (kg),Adherencia (1-10),Energía (1-5),Notas\r\n');
+
+  const source = [
+    {
+      id: 'old',
+      date: '2026-12-21',
+      weightKg: 75.4,
+      adherence: 8,
+      energy: 4,
+      notes: 'Buen inicio, sin hambre',
+    },
+    {
+      id: 'new',
+      date: '2026-12-28',
+      weightKg: 74.8,
+      adherence: 9,
+      energy: 5,
+      notes: '=HYPERLINK("https://evil.example")',
+    },
+  ];
+
+  const csv = buildCheckInsCsv(source);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.deepEqual(
+    source.map((item) => item.id),
+    ['old', 'new']
+  );
+
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines[0], 'Fecha,Peso (kg),Adherencia (1-10),Energía (1-5),Notas');
+  assert.equal(
+    lines[1],
+    '2026-12-28,74.8,9,5,"\'=HYPERLINK(""https://evil.example"")"'
+  );
+  assert.equal(lines[2], '2026-12-21,75.4,8,4,"Buen inicio, sin hambre"');
+  assert.equal(lines[3], '');
+});
+
+test('updateClientCheckIn, addClientCheckIn, and deleteClientCheckIn validate UID, ID, payload, and SSR guard before Firestore', async () => {
+  await assert.rejects(
+    () =>
+      updateClientCheckIn('', 'chk-1', {
+        date: '2026-12-30',
+        weightKg: 74.5,
+        adherence: 8,
+        energy: 4,
+        notes: '',
+      }),
+    (err) => err.code === 'firestore/unauthenticated'
+  );
+
+  await assert.rejects(
+    () =>
+      updateClientCheckIn('uid-1', '   ', {
+        date: '2026-12-30',
+        weightKg: 74.5,
+        adherence: 8,
+        energy: 4,
+        notes: '',
+      }),
+    (err) => err.code === 'validation/invalid-argument'
+  );
+
+  await assert.rejects(
+    () =>
+      updateClientCheckIn('uid-1', 'chk-1', {
+        date: '2026-02-31',
+        weightKg: 74.5,
+        adherence: 8,
+        energy: 4,
+        notes: '',
+      }),
+    (err) => err.code === 'validation/invalid-argument'
+  );
+
+  await assert.rejects(
+    () =>
+      updateClientCheckIn('uid-1', 'chk-1', {
+        date: '2026-12-30',
+        weightKg: 74.5,
+        adherence: 8,
+        energy: 4,
+        notes: 'Actualizado',
+      }),
+    (err) => err.code === 'firestore/unavailable'
+  );
+
+  // Regression guard for sibling shared-validation functions
+  await assert.rejects(
+    () => addClientCheckIn('uid-1', { date: 'bad', weightKg: 74.5, adherence: 8, energy: 4 }),
+    (err) => err.code === 'validation/invalid-argument'
+  );
+  await assert.rejects(
+    () => deleteClientCheckIn('uid-1', ' '),
+    (err) => err.code === 'validation/invalid-argument'
+  );
 });

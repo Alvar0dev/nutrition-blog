@@ -21,6 +21,25 @@ function assertAuthenticatedUid(uid) {
   return uid.trim();
 }
 
+function assertCheckInId(checkInId) {
+  if (typeof checkInId !== 'string' || !checkInId.trim()) {
+    const error = new Error('Identificador de check-in no válido.');
+    error.code = 'validation/invalid-argument';
+    throw error;
+  }
+  return checkInId.trim();
+}
+
+function assertValidCheckInInput(checkInInput) {
+  const validation = validateCheckInInput(checkInInput);
+  if (!validation.valid) {
+    const error = new Error(validation.error);
+    error.code = 'validation/invalid-argument';
+    throw error;
+  }
+  return validation.value;
+}
+
 async function loadFirestoreContext() {
   const db = await getFirebaseDb();
   if (!db) {
@@ -117,27 +136,48 @@ export async function saveClientProfile(uid, profileInput) {
  */
 export async function addClientCheckIn(uid, checkInInput) {
   const safeUid = assertAuthenticatedUid(uid);
-  const validation = validateCheckInInput(checkInInput);
-  if (!validation.valid) {
-    const error = new Error(validation.error);
-    error.code = 'validation/invalid-argument';
-    throw error;
-  }
+  const validated = assertValidCheckInInput(checkInInput);
 
   const { db, collection, addDoc, serverTimestamp } = await loadFirestoreContext();
   const checkinsRef = collection(db, 'clients', safeUid, 'checkins');
   const createdAtMs = Date.now();
 
   const docRef = await addDoc(checkinsRef, {
-    ...validation.value,
+    ...validated,
     createdAtMs,
     createdAt: serverTimestamp(),
   });
 
   return {
     id: docRef.id,
-    ...validation.value,
+    ...validated,
     createdAtMs,
+  };
+}
+
+/**
+ * Validate and update an existing check-in owned by the authenticated user.
+ * Preserves immutable `createdAt`/`createdAtMs` fields on the server document.
+ * @param {string} uid
+ * @param {string} checkInId
+ * @param {Record<string, unknown>} checkInInput
+ */
+export async function updateClientCheckIn(uid, checkInId, checkInInput) {
+  const safeUid = assertAuthenticatedUid(uid);
+  const safeCheckInId = assertCheckInId(checkInId);
+  const validated = assertValidCheckInInput(checkInInput);
+
+  const { db, doc, updateDoc, serverTimestamp } = await loadFirestoreContext();
+  const checkInRef = doc(db, 'clients', safeUid, 'checkins', safeCheckInId);
+
+  await updateDoc(checkInRef, {
+    ...validated,
+    updatedAt: serverTimestamp(),
+  });
+
+  return {
+    id: safeCheckInId,
+    ...validated,
   };
 }
 
@@ -148,12 +188,8 @@ export async function addClientCheckIn(uid, checkInInput) {
  */
 export async function deleteClientCheckIn(uid, checkInId) {
   const safeUid = assertAuthenticatedUid(uid);
-  if (typeof checkInId !== 'string' || !checkInId.trim()) {
-    const error = new Error('Identificador de check-in no válido.');
-    error.code = 'validation/invalid-argument';
-    throw error;
-  }
+  const safeCheckInId = assertCheckInId(checkInId);
 
   const { db, doc, deleteDoc } = await loadFirestoreContext();
-  await deleteDoc(doc(db, 'clients', safeUid, 'checkins', checkInId.trim()));
+  await deleteDoc(doc(db, 'clients', safeUid, 'checkins', safeCheckInId));
 }

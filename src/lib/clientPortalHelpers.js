@@ -612,3 +612,47 @@ export function buildCheckInWhatsAppUrl({
 
   return `https://wa.me/${WHATSAPP_COACH_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
+
+const CSV_FORMULA_PREFIX_RE = /^(?:[\t\r\n ]*[=+\-@]|[\t\r])/;
+
+/**
+ * Escape a cell value according to RFC 4180 and neutralize spreadsheet formula injection.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function escapeCsvCell(value) {
+  if (value === null || value === undefined) {
+    return '';
+  }
+
+  let text = String(value);
+  if (typeof value === 'string' && CSV_FORMULA_PREFIX_RE.test(text)) {
+    text = `'${text}`;
+  }
+
+  if (/[",\r\n]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  return text;
+}
+
+/**
+ * Serialize client check-in history into a UTF-8 BOM CSV string sorted newest-first.
+ * @param {Array<{ date?: string, weightKg?: number|string, adherence?: number|string, energy?: number|string, notes?: string }>} checkIns
+ * @returns {string}
+ */
+export function buildCheckInsCsv(checkIns = []) {
+  const headers = ['Fecha', 'Peso (kg)', 'Adherencia (1-10)', 'Energía (1-5)', 'Notas'];
+  const rows = sortCheckInsDesc(Array.isArray(checkIns) ? checkIns : []).map((item) =>
+    [
+      escapeCsvCell(item?.date ?? ''),
+      escapeCsvCell(item?.weightKg ?? ''),
+      escapeCsvCell(item?.adherence ?? ''),
+      escapeCsvCell(item?.energy ?? ''),
+      escapeCsvCell(item?.notes ?? ''),
+    ].join(',')
+  );
+
+  return `\uFEFF${[headers.map(escapeCsvCell).join(','), ...rows].join('\r\n')}\r\n`;
+}
