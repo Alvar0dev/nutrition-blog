@@ -21,7 +21,7 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 
 ### Verificado
 - `npm test` (`29/29` en verde), `npm run lint` (`0` errores), `npm run build` (`21` páginas estáticas + `41` WebP en `./dist`), aislamiento en `./dist` (`0` referencias Firebase/portal en `dist/index.html` y `0` `modulepreload` anticipados en `dist/login/index.html`), verificación independiente de solo lectura (`0` bloqueos locales) y control pasivo diario de Workers Builds (`a409313` en `success`) y Search Console (`2026-12-31`).
-- **Pendiente de cierre remoto (bajo confirmación explícita):** publicar la actualización de `firestore.rules` en Firebase Console (con pruebas positivas/negativas en *Rules Playground*), hacer `git push` a `origin/main` y ejecutar el QA interactivo en vivo de edición + descarga CSV sobre `workers.dev/login`.
+- **Pendiente de cierre remoto (bajo confirmación explícita):** publicar la actualización de `firestore.rules` en Firebase Console (con pruebas positivas/negativas en *Rules Playground*), mergear `feat/client-portal-v1-7` en `main` + `git push origin main` (protegiendo producción hasta publicar reglas) y ejecutar el QA interactivo en vivo de edición + descarga CSV sobre `workers.dev/login`.
 
 ---
 

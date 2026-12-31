@@ -49,7 +49,7 @@ Guía operativa autocontenida del estado actual del proyecto. Por decisión de p
 
 1. **TODO 1 — Cierre remoto de `v1.7.0` y seguimiento pasivo de Google Search Console:**
    - Publicar `firestore.rules` actualizadas en Firebase Console (`blog-nutricion`) y ejecutar las pruebas de reglas en *Rules Playground* (update dueño válido `ALLOW`, alteración de `createdAt`/`createdAtMs` `DENY`, update cross-UID `DENY`, `pacientes` `DENY`).
-   - Mergear/pushear `v1.7.0` a `origin/main`, confirmar `build_outcome: success` en Workers Builds y ejecutar QA interactivo en vivo sobre `workers.dev/login` (edición + descarga CSV en escritorio y `375×812`, limpiando registros de prueba).
+   - Mergear `feat/client-portal-v1-7` en `main` y pushear a `origin/main` (manteniendo `main` en `v1.6.0` hasta publicar `firestore.rules`), confirmar `build_outcome: success` en Workers Builds y ejecutar QA interactivo en vivo sobre `workers.dev/login` (edición + descarga CSV en escritorio y `375×812`, limpiando registros de prueba).
    - Comprobar en una sola ronda de `ego-browser` (`timeout: 45000`, sin reintentar `SOLICITAR INDEXACIÓN`) los 3 paneles de Search Console (re-confirmados el `2026-12-31` con `/sitemap.xml` y `/robots.txt` en `HTTP 200` y `0` páginas descubiertas).
 2. **TODO 2 — Mejoras opcionales de contenido y producto (bajo demanda):**
    - **Contenido SEO / Blog (`v1.6.1` / `v1.7.1`):** publicar nuevos artículos Markdown en `src/content/blog/` (respetando esquema Zod en `src/content.config.ts` y URL limpia `images.pexels.com` sin query string).
