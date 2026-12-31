@@ -613,7 +613,7 @@ export function buildCheckInWhatsAppUrl({
   return `https://wa.me/${WHATSAPP_COACH_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
-const CSV_FORMULA_PREFIX_RE = /^(?:[\t\r\n ]*[=+\-@]|[\t\r])/;
+const CSV_FORMULA_PREFIX_RE = /^(?:\s*[=+\-@]|[\t\r])/;
 
 /**
  * Escape a cell value according to RFC 4180 and neutralize spreadsheet formula injection.

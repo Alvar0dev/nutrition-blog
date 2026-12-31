@@ -709,7 +709,7 @@ export default function ClientPortal({ user }) {
                   <button
                     type="button"
                     onClick={() => handleDeleteCheckIn(item.id)}
-                    disabled={deletingCheckInId === item.id}
+                    disabled={isSavingCheckIn || deletingCheckInId === item.id}
                     aria-label={`Eliminar check-in del ${item.date}`}
                     className="text-xs font-medium text-primary-light hover:underline disabled:opacity-50"
                   >

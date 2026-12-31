@@ -13,14 +13,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo siguie
 - **Exportación CSV segura del historial (`src/lib/clientPortalHelpers.js`, `src/components/ClientPortal.jsx`):**
   - Funciones puras `escapeCsvCell(value)` y `buildCheckInsCsv(checkIns)` sin dependencias externas: cabecera en español, orden cronológico inverso (`sortCheckInsDesc`), fin de línea **RFC 4180** (`\r\n`), **BOM UTF-8** (`\uFEFF`) para Excel en español y **defensa frente a *CSV/formula injection*** (prefijo `'` ante valores string que arranquen con `=`, `+`, `-`, `@`, `\t` o `\r`, incluso tras espacios iniciales).
   - Botón **EXPORTAR CSV** en la cabecera de *Historial reciente* (descarga cliente mediante `Blob`, encapsulado en el chunk diferido `React.lazy`).
-- **Suite de pruebas (`tests/clientPortal.test.js`):** ampliada de `24` a **`27/27`** pruebas unitarias (`node --test`), cubriendo escapado RFC 4180, payloads de inyección de fórmulas, BOM UTF-8, lista vacía, validación/guardia SSR en `updateClientCheckIn` y no-regresión en `addClientCheckIn`/`deleteClientCheckIn`.
+- **Suite de pruebas (`tests/clientPortal.test.js`):** ampliada de `24` a **`29/29`** pruebas unitarias (`node --test`), cubriendo escapado RFC 4180, payloads de inyección de fórmulas (incluyendo espacios Unicode), BOM UTF-8, lista vacía, ordenamiento determinista, validación/guardia SSR en `updateClientCheckIn` y no-regresión en `addClientCheckIn`/`deleteClientCheckIn`.
 
 ### Corregido
 - **Separación de reglas `create`/`update` en Cloud Firestore (`firestore.rules` + `docs/FIREBASE_TUTORIAL.md`):**
   - Dividido `allow create, update` en `clients/{userId}/checkins/{checkinId}` en reglas explícitas `allow create` (`isValidCheckInCreate`) y `allow update` (`isValidCheckInUpdate`) exigiendo inmutabilidad de `createdAt` y `createdAtMs` respecto a `resource.data` y validando `updatedAt == request.time`, evitando el rechazo `permission-denied` que provocaría editar un check-in antiguo con la regla previa (`createdAt == request.time`) y conservando intacto el bloqueo global `match /{document=**}`.
 
 ### Verificado
-- `npm test` (`27/27` en verde), `npm run lint` (`0` errores), `npm run build` (`21` páginas estáticas + `41` WebP en `./dist`), aislamiento en `./dist` (`0` referencias Firebase/portal en `dist/index.html` y `0` `modulepreload` anticipados en `dist/login/index.html`), y verificación pasiva diaria de Workers Builds (`a409313` en `success`) y Search Console (`2026-12-31`).
+- `npm test` (`29/29` en verde), `npm run lint` (`0` errores), `npm run build` (`21` páginas estáticas + `41` WebP en `./dist`), aislamiento en `./dist` (`0` referencias Firebase/portal en `dist/index.html` y `0` `modulepreload` anticipados en `dist/login/index.html`), verificación independiente de solo lectura (`0` bloqueos locales) y control pasivo diario de Workers Builds (`a409313` en `success`) y Search Console (`2026-12-31`).
 - **Pendiente de cierre remoto (bajo confirmación explícita):** publicar la actualización de `firestore.rules` en Firebase Console (con pruebas positivas/negativas en *Rules Playground*), hacer `git push` a `origin/main` y ejecutar el QA interactivo en vivo de edición + descarga CSV sobre `workers.dev/login`.
 
 ---

@@ -431,3 +431,92 @@ test('updateClientCheckIn, addClientCheckIn, and deleteClientCheckIn validate UI
     (err) => err.code === 'validation/invalid-argument'
   );
 });
+
+// Covers S3: additional CSV injection (including Unicode whitespace), malformed input, tie-break ordering, and zero-weight preservation
+test('escapeCsvCell and buildCheckInsCsv handle non-array input, tie-break ordering, zero weight, and multiline or Unicode-spaced formula payloads', () => {
+  assert.equal(escapeCsvCell(0), '0');
+  assert.equal(escapeCsvCell(-42.5), '-42.5');
+  assert.equal(escapeCsvCell(false), 'false');
+  assert.equal(escapeCsvCell('\n=1+1'), '"\'\n=1+1"');
+  assert.equal(escapeCsvCell(' \r\n -2,5'), '"\' \r\n -2,5"');
+  assert.equal(escapeCsvCell('\u00A0=1+1'), "'\u00A0=1+1");
+  assert.equal(escapeCsvCell('\nLínea normal'), '"\nLínea normal"');
+
+  const emptyHeader = '\uFEFFFecha,Peso (kg),Adherencia (1-10),Energía (1-5),Notas\r\n';
+  assert.equal(buildCheckInsCsv(null), emptyHeader);
+  assert.equal(buildCheckInsCsv(undefined), emptyHeader);
+
+  const csv = buildCheckInsCsv([
+    {
+      id: 'older',
+      date: '2026-12-28',
+      weightKg: 75.0,
+      adherence: 8,
+      energy: 4,
+      notes: 'Primero',
+      createdAtMs: 100,
+    },
+    {
+      id: 'newer',
+      date: '2026-12-28',
+      weightKg: 74.6,
+      adherence: 9,
+      energy: 5,
+      notes: 'Segundo',
+      createdAtMs: 200,
+    },
+    {
+      id: 'zero',
+      date: '2026-12-21',
+      weightKg: 0,
+      adherence: '+1',
+      energy: '-1',
+      notes: '@SUM(1)',
+    },
+    null,
+  ]);
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines[1], '2026-12-28,74.6,9,5,Segundo');
+  assert.equal(lines[2], '2026-12-28,75,8,4,Primero');
+  assert.equal(lines[3], "2026-12-21,0,'+1,'-1,'@SUM(1)");
+});
+
+// Covers S3: exhaustive boundary and non-string guards for updateClientCheckIn
+test('updateClientCheckIn rejects non-string or path-like IDs and out-of-bounds payloads while passing valid boundaries to SSR guard', async () => {
+  const base = { date: '2026-12-30', weightKg: 74.5, adherence: 8, energy: 4, notes: '' };
+
+  for (const badId of [null, undefined, 123, '', '   ', 'a/b']) {
+    await assert.rejects(
+      () => updateClientCheckIn('uid-1', badId, base),
+      (err) => err.code === 'validation/invalid-argument'
+    );
+  }
+
+  for (const badPayload of [
+    { ...base, date: '2026-02-29' },
+    { ...base, weightKg: 29.9 },
+    { ...base, weightKg: 300.1 },
+    { ...base, weightKg: Number.NaN },
+    { ...base, adherence: 0 },
+    { ...base, adherence: 5.5 },
+    { ...base, energy: 6 },
+    { ...base, notes: 'a'.repeat(401) },
+  ]) {
+    await assert.rejects(
+      () => updateClientCheckIn('uid-1', 'chk-1', badPayload),
+      (err) => err.code === 'validation/invalid-argument'
+    );
+  }
+
+  await assert.rejects(
+    () =>
+      updateClientCheckIn('uid-1', 'chk-1', {
+        date: '2024-02-29',
+        weightKg: 30,
+        adherence: 1,
+        energy: 5,
+        notes: `  ${'a'.repeat(400)}  `,
+      }),
+    (err) => err.code === 'firestore/unavailable'
+  );
+});

@@ -22,12 +22,13 @@ function assertAuthenticatedUid(uid) {
 }
 
 function assertCheckInId(checkInId) {
-  if (typeof checkInId !== 'string' || !checkInId.trim()) {
+  const safeId = typeof checkInId === 'string' ? checkInId.trim() : '';
+  if (!safeId || safeId.includes('/')) {
     const error = new Error('Identificador de check-in no válido.');
     error.code = 'validation/invalid-argument';
     throw error;
   }
-  return checkInId.trim();
+  return safeId;
 }
 
 function assertValidCheckInInput(checkInInput) {
