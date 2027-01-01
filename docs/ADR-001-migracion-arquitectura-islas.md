@@ -1,8 +1,8 @@
 # ADR-001: Migración de SPA (React + Vite) a Arquitectura de Islas con Astro
 
-- **Estado:** Aceptado, implementado y desplegado en producción (`v1.6.0` en vivo; `v1.7.0` en rama)
+- **Estado:** Aceptado, implementado y desplegado en producción (`v1.7.0`)
 - **Fecha inicial:** 2025-02-18
-- **Última revisión:** 2026-12-31
+- **Última revisión:** 2027-01-01
 - **Responsable:** Álvaro Aguilar
 
 ---
@@ -245,7 +245,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 - **Solución y decisión arquitectónica:**
   1. **Reglas `create`/`update` desacopladas (`firestore.rules`):** `allow create` mantiene `createdAt == request.time`, mientras `allow update` acepta `'updatedAt'` (`== request.time`) y exige inmutabilidad exacta de `createdAt` y `createdAtMs` frente a `resource.data`, preservando el rechazo global `match /{document=**}`.
   2. **CSV puro en `src/lib/clientPortalHelpers.js` y carga diferida en `ClientPortal.jsx`:** `escapeCsvCell` y `buildCheckInsCsv` aplican neutralización anti-fórmulas (`'` inicial ante `=`, `+`, `-`, `@`, `\t`, `\r`, incluyendo espacios Unicode `\s*`), BOM UTF-8 (`\uFEFF`) y formato RFC 4180; junto a `updateClientCheckIn` (`src/lib/clientPortalService.js`, compartiendo validadores con rechazo de `'/'` en `assertCheckInId`) y bloqueo de borrado concurrente en `ClientPortal.jsx`, todo permanece aislado en el chunk `React.lazy` post-autenticación (`29/29` pruebas `node --test`, `0` referencias en `dist/index.html` y `0` `modulepreload` en `dist/login/index.html`).
-  3. **Despliegue seguro por rama (`origin/feat/client-portal-v1-7`):** para evitar que el despliegue automático de `main` en Cloudflare Workers Builds publique el modo de edición antes de actualizar `firestore.rules` en Firebase Console (`permission-denied`), `v1.7.0` se publica inicialmente en la rama de feature mientras `main` permanece en `v1.6.0` hasta verificar *Rules Playground*.
+  3. **Despliegue seguro por rama y cierre en producción (`2027-01-01`):** para evitar que el despliegue automático de `main` en Cloudflare Workers Builds publicara el modo de edición antes de actualizar `firestore.rules` en Firebase Console (`permission-denied`), `v1.7.0` se validó primero en `origin/feat/client-portal-v1-7`; el `2027-01-01` se publicaron las reglas en `blog-nutricion` (`/u/1/`), se verificaron `6` simulaciones en *Rules Playground*, se integró en `main` mediante fast-forward (`d56a4cf` en `success`) y se comprobó en vivo sobre `workers.dev/login` (`1280×800` y `375×812`) la persistencia tras recarga de `updateDoc`, el resumen WhatsApp, la descarga CSV con BOM UTF-8 y payload neutralizado, la limpieza final (`0` registros residuales) y `0` errores de consola/red.
 
 ---
 
@@ -253,7 +253,7 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 
 | Métrica / Auditoría | Valor alcanzado | Estado |
 |---|---|---|
-| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.6.0`, build `a409313`; `v1.7.0` en rama) |
+| **URL pública en producción** | `https://nutrition-blog.adevdam.workers.dev` (Cloudflare Workers Static Assets, `0.00 KiB` Worker JS, HTTP/3, coste `0 €/mes`) | En vivo (`v1.7.0`, build `d56a4cf`) |
 | **Lighthouse (4 categorías)** | **100/100** en Performance, Accessibility, Best Practices y SEO (re-check `v1.6.0` con Lighthouse `13.9.1` el `2026-12-30` en `/` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0.017`], `/` escritorio [`0.3 s` / `0.3 s` / `0 ms` / `0.015`] y `/blog/la-importancia-del-desayuno` móvil [`0.9 s` / `1.5 s` / `0 ms` / `0`], más `v1.4.1` en `/blog`, `/servicios`, `/servicios/asesoramiento` y `/contacto`) | Verificado `100/100` |
 | **TTFB Edge (Cloudflare)** | `30 ms – 310 ms` (`40 ms` en `/` escritorio, `30 ms` en `/` móvil y `290 ms` en `/blog/la-importancia-del-desayuno` el `2026-12-30`) | Óptimo |
 | **First Contentful Paint (FCP)** | `0.3 s` en escritorio (`0.2 s` en `v1.4.1`) / `0.9 s` en móvil (`v1.6.0`) | Excelente |
@@ -261,11 +261,11 @@ Durante la construcción y migración del proyecto surgieron seis desafíos téc
 | **Total Blocking Time (TBT)** | `0 ms` en todas las rutas (móvil y escritorio) | Sin bloqueo |
 | **Cumulative Layout Shift (CLS)** | `0 – 0.017` (`v1.6.0`) | Sin saltos visuales |
 | **Cabeceras CDN (`_headers`)** | `max-age=31536000, immutable` + `CF-Cache-Status: HIT` en `/_astro/*`; `max-age=0, must-revalidate` en rutas limpias; `/_headers` → `404` | Verificado en vivo |
-| **Aislamiento Firebase SDK y Portal** | **0 KB** en 20 rutas públicas/404; en `/login` (`noindex`), `ClientPortal.jsx`, `WeightEvolutionChart.jsx` (`React.lazy`) y `firebase/firestore` se descargan únicamente tras autenticarse (sin `modulepreload` en `dist/login/index.html`) + reglas por UID validadas con CRUD en vivo y 4 pruebas negativas | Aislado y verificado |
+| **Aislamiento Firebase SDK y Portal** | **0 KB** en 20 rutas públicas/404; en `/login` (`noindex`), `ClientPortal.jsx`, `WeightEvolutionChart.jsx` (`React.lazy`) y `firebase/firestore` se descargan únicamente tras autenticarse (sin `modulepreload` en `dist/login/index.html`) + reglas `create`/`update` publicadas y validadas en vivo (`v1.7.0`, `2027-01-01`) con CRUD + edición + CSV BOM + pruebas negativas | Aislado y verificado |
 | **Pruebas unitarias (`npm test`)** | **29/29** (`node --test`: `7` de Auth + `18` de Portal Cliente/racha ISO/SVG/CSV seguro/validación update/SSR Firestore + `4` de origen/canonical/verificación, `0` dependencias extra) | En verde |
 | **Identidad y JSON-LD (`sameAs`)** | `0` enlaces sociales placeholder en `dist/`; paridad 1:1 con WhatsApp en `Footer.astro` y `BaseHead.astro` | Verificado |
 | **Páginas estáticas compiladas** | **21 páginas** (incluyendo `/404.html`, `0.00 KiB` Worker JS) | SSG de alta velocidad |
 | **Recursos WebP optimizados** | **41 imágenes** generadas automáticamente en `dist/_astro/` (logo unificado 384×95, 5 KB) | Compresión máxima |
-| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml`, *Indexación* y *Estadísticas de rastreo* en espera orgánica re-confirmada el `2026-12-31`) | Rastreable y verificado |
-| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build publicado `a409313` en `success`, `0 €/mes`) | Activo |
+| **URLs públicas en Sitemap y Canonical** | **19 URLs** canónicas en `https://nutrition-blog.adevdam.workers.dev` sin barra final ni redirecciones `307` (`Cache-Control: max-age=3600`); Search Console verificado en ambas cuentas Google (`2026-12-19`, `robots.txt` válido, *Prueba en tiempo real* OK; `/sitemap.xml`, *Indexación* y *Estadísticas de rastreo* en espera orgánica re-confirmada el `2027-01-01`) | Rastreable y verificado |
+| **CI/CD automático** | **Cloudflare Workers Builds** conectado a `Alvar0dev/nutrition-blog` (`main` + *Previews Base*, `npx cf deploy ./dist`, `build_caching_enabled: true`, `6` vars `PUBLIC_FIREBASE_*`, último build publicado `d56a4cf` en `success`, `0 €/mes`) | Activo |
 
